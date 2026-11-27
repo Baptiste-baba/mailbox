@@ -14,6 +14,7 @@ export { Divider } from './components/divider.tsx';
 export { Dot } from './components/dot.tsx';
 export { FieldLine } from './components/field-line.tsx';
 export { FileChip } from './components/file-chip.tsx';
+export { FloatingButton } from './components/floating-button.tsx';
 export { IconButton } from './components/icon-button.tsx';
 export { Kbd } from './components/kbd.tsx';
 export { ListCard, ListRow } from './components/list-card.tsx';
