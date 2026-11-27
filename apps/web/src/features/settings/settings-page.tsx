@@ -10,7 +10,7 @@ export function SettingsPage() {
   const securityId = useId();
   return (
     <main className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto flex w-full max-w-216 flex-col px-8 pt-5 pb-16">
+      <div className="mx-auto flex w-full max-w-216 flex-col px-8 pt-5 pb-16 compact:pt-screen-5">
         <h1 className="text-title font-semibold text-heading">{fr.settings.title}</h1>
         <div className="mt-8 flex flex-col gap-12">
           <MailboxSettings />
