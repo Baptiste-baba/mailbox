@@ -11,13 +11,18 @@ interface ApiRequest {
   signal?: AbortSignal | undefined;
 }
 
+/** The address of a path of the api, as the app reaches it. */
+export function apiUrl(path: string): string {
+  return `/api${path}`;
+}
+
 async function requestApi(path: string, { method, body, signal }: ApiRequest): Promise<Response> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const headers = new Headers({ accept: 'application/json' });
   if (body !== undefined) {
     headers.set('content-type', 'application/json');
   }
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(apiUrl(path), {
     method,
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

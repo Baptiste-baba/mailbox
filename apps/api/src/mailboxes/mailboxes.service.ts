@@ -48,7 +48,12 @@ export class MailboxesService {
     const now = new Date();
     return mailboxes.map(
       ({ id, provider, name, address, color, status, unreadCount, ...sync }) => ({
-        ...{ id, provider, name, address, color, unreadCount },
+        id,
+        provider,
+        name,
+        address,
+        color,
+        unreadCount,
         status: toStatus(status),
         sync: toMailboxSync(sync, now),
       }),

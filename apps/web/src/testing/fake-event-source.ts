@@ -11,14 +11,12 @@ export class FakeEventSource {
   /** The streams the app opened, the latest last. */
   static opened: FakeEventSource[] = [];
 
-  readonly url: string;
   readyState: number = FakeEventSource.CONNECTING;
   onmessage: ((message: MessageEvent<string>) => void) | null = null;
   onerror: (() => void) | null = null;
   onopen: (() => void) | null = null;
 
-  constructor(url: string) {
-    this.url = url;
+  constructor() {
     FakeEventSource.opened.push(this);
   }
 

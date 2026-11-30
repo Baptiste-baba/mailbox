@@ -2,7 +2,7 @@ import { MAILBOX_CONNECTION_PATH, type MailboxSummary } from '@mailbox/shared';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { apiError, fakeApi, lastBodySentTo } from '../../testing/fake-api.ts';
 import { renderApp } from '../../testing/render-app.tsx';
-import { personalMailbox } from '../../testing/test-mailboxes.ts';
+import { mailboxSection, personalMailbox } from '../../testing/test-mailboxes.ts';
 
 const BACK_FROM_GOOGLE = `${MAILBOX_CONNECTION_PATH}?state=the-state&code=the-code`;
 const COMPLETION_PATH = '/api/mailboxes/connection/completion';
@@ -32,7 +32,7 @@ describe('coming back from Google', () => {
     const fetchMock = connectingApi();
     const { screen, router } = await renderApp(BACK_FROM_GOOGLE);
 
-    const section = screen.getByRole('region', { name: 'Boîtes mail' });
+    const section = mailboxSection(screen);
     await expect.element(section.getByText('alex.martin@example.com')).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings');
     expect(lastBodySentTo(fetchMock, COMPLETION_PATH)).toEqual({

@@ -12,8 +12,8 @@ afterEach(() => {
 // Mailbox ids are uuids, as the server tells them.
 const personal = personalMailbox.id;
 
-function threadRequests(fetchMock: ReturnType<typeof fakeApi>): number {
-  return fetchMock.mock.calls.filter(([url]) => url.startsWith('/api/threads?')).length;
+function requestsTo(fetchMock: ReturnType<typeof fakeApi>, path: string): number {
+  return fetchMock.mock.calls.filter(([url]) => url.includes(path)).length;
 }
 
 describe('following the server as it changes', () => {
@@ -51,12 +51,12 @@ describe('following the server, without reading more than needed', () => {
     const fetchMock = fakeApi();
     const { screen } = await renderApp(`/inbox?mailbox=${personal}`);
     await expect.element(screen.getByText('Aucun mail ici.')).toBeVisible();
-    const before = threadRequests(fetchMock);
+    const before = requestsTo(fetchMock, '/api/threads?');
 
     serverEvents().tell({ type: 'mailboxChanged', mailboxId: crypto.randomUUID() });
     serverEvents().tell({ type: 'mailboxChanged', mailboxId: personal });
 
-    await expect.poll(() => threadRequests(fetchMock)).toBe(before + 1);
+    await expect.poll(() => requestsTo(fetchMock, '/api/threads?')).toBe(before + 1);
   });
 });
 

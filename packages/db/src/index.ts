@@ -1,4 +1,10 @@
-export { createDatabase, type Database, pingDatabase, type Transaction } from './database.ts';
+export {
+  createDatabase,
+  DATABASE_CONNECTION_TIMEOUT_MS,
+  type Database,
+  pingDatabase,
+  type Transaction,
+} from './database.ts';
 export {
   listenToMailboxChanges,
   type MailboxChangesListener,

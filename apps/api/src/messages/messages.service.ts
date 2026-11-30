@@ -2,10 +2,8 @@ import { type Database, message } from '@mailbox/db';
 import { AppError, type MessageBody } from '@mailbox/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import * as z from 'zod';
 import { DATABASE } from '../database/database.module.ts';
-
-const messageIdSchema = z.uuid();
+import { isStoredId } from '../database/stored-id.ts';
 
 @Injectable()
 export class MessagesService {
@@ -13,8 +11,7 @@ export class MessagesService {
 
   /** @throws AppError MESSAGE_NOT_FOUND */
   async body(messageId: string): Promise<MessageBody> {
-    // An id that is not one of ours names no message; Postgres would refuse to even compare it.
-    const [stored] = messageIdSchema.safeParse(messageId).success
+    const [stored] = isStoredId(messageId)
       ? await this.database
           .select({ html: message.bodyHtml })
           .from(message)

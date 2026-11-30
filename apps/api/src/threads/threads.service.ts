@@ -2,13 +2,11 @@ import { type Database, thread } from '@mailbox/db';
 import { AppError, type Thread, type ThreadListQuery, type ThreadPage } from '@mailbox/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, type SQL, sql } from 'drizzle-orm';
-import * as z from 'zod';
 import { DATABASE } from '../database/database.module.ts';
+import { isStoredId } from '../database/stored-id.ts';
 import { findThreadWithMessages } from './find-thread-with-messages.ts';
 import { decodeThreadCursor, encodeThreadCursor, type ThreadCursor } from './thread-cursor.ts';
 import { toThread, toThreadSummary } from './thread-mapping.ts';
-
-const threadIdSchema = z.uuid();
 
 @Injectable()
 export class ThreadsService {
@@ -37,8 +35,7 @@ export class ThreadsService {
 
   /** @throws AppError THREAD_NOT_FOUND */
   async get(threadId: string): Promise<Thread> {
-    // An id that is not one of ours names no thread; Postgres would refuse to even compare it.
-    const stored = threadIdSchema.safeParse(threadId).success
+    const stored = isStoredId(threadId)
       ? await findThreadWithMessages(this.database, threadId)
       : undefined;
     if (stored === undefined) {

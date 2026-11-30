@@ -3,7 +3,12 @@ import { userEvent } from 'vitest/browser';
 import { apiError, fakeApi, lastBodySentTo, noContent } from '../../testing/fake-api.ts';
 import { holdDepartures } from '../../testing/hold-departures.ts';
 import { type AppScreen, renderApp } from '../../testing/render-app.tsx';
-import { GOOGLE_PAGE, toGoogle, workMailbox } from '../../testing/test-mailboxes.ts';
+import {
+  GOOGLE_PAGE,
+  mailboxSection,
+  toGoogle,
+  workMailbox,
+} from '../../testing/test-mailboxes.ts';
 
 let departures: ReturnType<typeof holdDepartures>;
 
@@ -105,7 +110,7 @@ describe('a server without a Google client', () => {
   test('offers no mailbox to add, and says why', async () => {
     fakeApi({ mailProviders: () => ({ providers: [] }) });
     const { screen } = await renderApp('/settings');
-    const section = screen.getByRole('region', { name: 'Boîtes mail' });
+    const section = mailboxSection(screen);
 
     await expect
       .element(section.getByText(/Ce serveur n’est pas encore configuré pour Gmail/))

@@ -1,29 +1,19 @@
 import { SERVER_EVENTS_PATH, type ServerEvent, serverEventSchema } from '@mailbox/shared';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { apiUrl } from './fetch-api.ts';
 import { mailboxesQuery } from './mailboxes-query.ts';
-import { THREAD_PAGES_KEY } from './thread-pages-query.ts';
+import { threadPagesShowing } from './thread-pages-query.ts';
 import { THREAD_KEY } from './thread-query.ts';
-
-/** Whether a cached list of threads shows the mail of a mailbox: its own list, or every mailbox's. */
-function listsMailbox(queryKey: readonly unknown[], mailboxId: string): boolean {
-  const [key, filters] = queryKey;
-  if (key !== THREAD_PAGES_KEY || typeof filters !== 'object' || filters === null) {
-    return false;
-  }
-  // A list of every mailbox has no mailbox among its filters.
-  const listed = 'mailboxId' in filters ? filters.mailboxId : undefined;
-  return listed === undefined || listed === mailboxId;
-}
 
 /** Reads again, from the api, what the app shows that the event says changed. */
 async function follow(queryClient: QueryClient, event: ServerEvent): Promise<void> {
   if (event.type === 'mailboxChanged') {
     await Promise.all([
       queryClient.invalidateQueries(mailboxesQuery),
-      queryClient.invalidateQueries({
-        predicate: (query) => listsMailbox(query.queryKey, event.mailboxId),
-      }),
+      ...threadPagesShowing(event.mailboxId).map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
       queryClient.invalidateQueries({ queryKey: [THREAD_KEY] }),
     ]);
   } else if (event.type === 'resync') {
@@ -44,7 +34,7 @@ function listenToServerEvents(queryClient: QueryClient): () => void {
   let delayMs = FIRST_REOPENING_DELAY_MS;
   let lost = false;
   const open = () => {
-    const opened = new EventSource(`/api${SERVER_EVENTS_PATH}`);
+    const opened = new EventSource(apiUrl(SERVER_EVENTS_PATH));
     source = opened;
     opened.onmessage = (message: MessageEvent<string>) => {
       void follow(queryClient, serverEventSchema.parse(JSON.parse(message.data)));
