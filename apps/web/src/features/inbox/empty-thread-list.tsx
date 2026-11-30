@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { mailboxesQuery } from '../../api/mailboxes-query.ts';
-import type { ThreadFilters } from '../../api/thread-pages-query.ts';
+import { showsMailbox, type ThreadFilters } from '../../api/thread-pages-query.ts';
 import { fr } from '../../i18n/fr.ts';
 import { ThreadListMessage } from './thread-list-states.tsx';
 
@@ -20,10 +20,10 @@ export function EmptyThreadList({ filters }: { filters: ThreadFilters }) {
       />
     );
   }
-  const listed = mailboxes?.filter(
-    (mailbox) => filters.mailboxId === undefined || mailbox.id === filters.mailboxId,
+  const copying = mailboxes?.some(
+    (mailbox) => showsMailbox(filters, mailbox.id) && mailbox.sync.state === 'copying',
   );
-  if (listed?.some((mailbox) => mailbox.sync.state === 'copying') === true) {
+  if (copying === true) {
     return <ThreadListMessage message={fr.inbox.copying} />;
   }
   return <ThreadListMessage message={filters.unreadOnly ? fr.inbox.emptyUnread : fr.inbox.empty} />;

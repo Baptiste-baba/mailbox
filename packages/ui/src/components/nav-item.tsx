@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { joinClassNames } from '../join-class-names.ts';
+import { Dot, type DotTone } from './dot.tsx';
 
 interface NavItemProps extends ComponentProps<'a'> {
   /** An icon, or a swatch for something the user coloured. */
@@ -15,13 +16,8 @@ interface NavItemProps extends ComponentProps<'a'> {
    */
   action?: ReactNode;
   /** Dot on the icon once the item is reduced to it, standing for what its trailing content said. */
-  marker?: 'accent' | 'warn' | undefined;
+  marker?: DotTone | undefined;
 }
-
-const markerClassNames: Record<NonNullable<NavItemProps['marker']>, string> = {
-  accent: 'bg-primary',
-  warn: 'bg-warn',
-};
 
 /**
  * An entry of a navigation list. It marks itself as the current page from `aria-current`, which the
@@ -86,10 +82,7 @@ function NavItemLink({
       >
         {icon}
         {marker !== undefined && (
-          <span
-            aria-hidden="true"
-            className={`absolute -top-0.5 -right-1 hidden size-1.5 rounded-full @max-rail:block ${markerClassNames[marker]}`}
-          />
+          <Dot tone={marker} className="absolute -top-0.5 -right-1 hidden @max-rail:block" />
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col @max-rail:sr-only">

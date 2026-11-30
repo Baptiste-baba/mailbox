@@ -1,6 +1,5 @@
 import type { MailboxSync } from '@mailbox/shared';
 import { Chip, Meter } from '@mailbox/ui';
-import { calendarDay } from '../../dates/calendar-day.ts';
 import { formatDayPhrase } from '../../dates/format-day-phrase.ts';
 import { formatElapsed } from '../../dates/format-elapsed.ts';
 import { formatTime } from '../../dates/format-mail-date.ts';
@@ -9,7 +8,6 @@ import { LOCALE } from '../../locale.ts';
 
 const counts = new Intl.NumberFormat(LOCALE);
 
-type Copying = Extract<MailboxSync, { state: 'copying' }>;
 type Interrupted = Extract<MailboxSync, { state: 'interrupted' }>;
 
 /** "Vérifiée à 14:32" today, "Vérifiée hier à 18:42" before. */
@@ -18,14 +16,10 @@ function checkedHint(checkedAt: string | null, now: Date): string | undefined {
     return undefined;
   }
   const time = formatTime(new Date(checkedAt));
-  return calendarDay(new Date(checkedAt)).day === calendarDay(now).day
+  const day = formatDayPhrase(checkedAt, now);
+  return day === fr.dates.today
     ? fr.mailboxes.checkedToday(time)
-    : fr.mailboxes.checkedOn(formatDayPhrase(checkedAt, now), time);
-}
-
-// Mails that arrive during the copy count among those copied: the count stops at the total.
-function copiedSoFar({ copiedCount, totalCount }: Copying & { totalCount: number }): number {
-  return Math.min(copiedCount, totalCount);
+    : fr.mailboxes.checkedOn(day, time);
 }
 
 function interruptionText({ reason, since }: Interrupted, now: Date): string {
@@ -45,15 +39,11 @@ export function MailboxSyncBadge({ sync, now }: { sync: MailboxSync; now: Date }
     return <Chip tone="warn">{fr.common.syncInterrupted}</Chip>;
   }
   if (sync.state === 'copying') {
-    const { totalCount } = sync;
     return (
       <span className="flex-none text-small text-ink-2">
-        {totalCount === null
+        {sync.totalCount === null
           ? fr.mailboxes.copyStarting
-          : fr.mailboxes.copying(
-              counts.format(copiedSoFar({ ...sync, totalCount })),
-              counts.format(totalCount),
-            )}
+          : fr.mailboxes.copying(counts.format(sync.copiedCount), counts.format(sync.totalCount))}
       </span>
     );
   }
@@ -67,14 +57,9 @@ export function MailboxSyncBadge({ sync, now }: { sync: MailboxSync; now: Date }
 /** Under the address of a mailbox: the progress of its copy, or why it is not read. */
 export function MailboxSyncDetail({ sync, now }: { sync: MailboxSync; now: Date }) {
   if (sync.state === 'copying' && sync.totalCount !== null && sync.totalCount > 0) {
-    const { totalCount } = sync;
     return (
       <div className="pt-2">
-        <Meter
-          label={fr.mailboxes.copyProgress}
-          value={copiedSoFar({ ...sync, totalCount })}
-          max={totalCount}
-        />
+        <Meter label={fr.mailboxes.copyProgress} value={sync.copiedCount} max={sync.totalCount} />
       </div>
     );
   }

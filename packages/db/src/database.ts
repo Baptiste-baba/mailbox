@@ -5,13 +5,15 @@ import * as schema from './schema/index.ts';
 
 // One user only: a few connections cover concurrent requests and keep Postgres memory low on the NAS.
 const MAX_CONNECTIONS = 5;
-const CONNECTION_TIMEOUT_MS = 5_000;
+
+/** How long a new connection to Postgres may take before it fails, whoever opens it. */
+export const DATABASE_CONNECTION_TIMEOUT_MS = 5_000;
 
 export function createDatabase(databaseUrl: string, onIdleClientError: (error: Error) => void) {
   const pool = new pg.Pool({
     connectionString: databaseUrl,
     max: MAX_CONNECTIONS,
-    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    connectionTimeoutMillis: DATABASE_CONNECTION_TIMEOUT_MS,
   });
   // The pool already discards the broken client; without a listener, a Postgres restart would crash the process.
   pool.on('error', onIdleClientError);

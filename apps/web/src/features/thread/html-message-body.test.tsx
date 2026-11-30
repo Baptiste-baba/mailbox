@@ -1,4 +1,4 @@
-import { MAIL_FRAME_PATH, type Thread } from '@mailbox/shared';
+import { MAIL_FRAME_PATH, MAIL_FRAME_POLICY, type Thread } from '@mailbox/shared';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { apiError, fakeApi, testThread } from '../../testing/fake-api.ts';
 import { REMOTE_IMAGE_URL, serveRemoteImages } from '../../testing/remote-images.ts';
@@ -42,8 +42,8 @@ function openMailWith(html: string) {
   return renderApp('/inbox/thread-a');
 }
 
-/** The page of the frame the mail is shown in, once the mail is written in it. */
-async function mailPage(screen: AppScreen): Promise<Document> {
+/** The frame the mail is shown in, and its page, once the mail is written in it. */
+async function shownMail(screen: AppScreen): Promise<{ frame: HTMLIFrameElement; page: Document }> {
   const located = screen.getByTitle('Contenu du mail');
   await expect.element(located).toBeInTheDocument();
   const frame = located.element();
@@ -61,7 +61,7 @@ async function mailPage(screen: AppScreen): Promise<Document> {
   if (page === undefined) {
     throw new Error('The frame of the mail has no page');
   }
-  return page;
+  return { frame, page };
 }
 
 describe('the HTML of a mail', () => {
@@ -70,7 +70,7 @@ describe('the HTML of a mail', () => {
       '<html><head><style>p { color: rgb(200, 0, 0); }</style></head><body><p>Bonjour <b>Alex</b></p></body></html>',
     );
 
-    const page = await mailPage(screen);
+    const { page } = await shownMail(screen);
 
     expect(page.body.querySelector('b')?.textContent).toBe('Alex');
     const paragraph = page.body.querySelector('p');
@@ -82,7 +82,7 @@ describe('the HTML of a mail', () => {
       '<p onclick="window.parent.mailRan = true">Bonjour</p><script>window.parent.mailRan = true</script><img src="x" onerror="window.parent.mailRan = true"><a href="javascript:window.parent.mailRan = true">lien</a>',
     );
 
-    const page = await mailPage(screen);
+    const { page } = await shownMail(screen);
 
     expect(page.querySelector('script')).toBeNull();
     expect(page.querySelector('[onclick], [onerror]')).toBeNull();
@@ -93,7 +93,7 @@ describe('the HTML of a mail', () => {
   test('opens its links outside the app, telling nothing of where they were clicked', async () => {
     const { screen } = await openMailWith('<a href="https://example.com/offre">Voir l’offre</a>');
 
-    const link = (await mailPage(screen)).querySelector('a');
+    const link = (await shownMail(screen)).page.querySelector('a');
 
     expect(link?.getAttribute('target')).toBe('_blank');
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
@@ -104,8 +104,7 @@ describe('the frame of a mail', () => {
   // Regression: the frame kept its first height, and a mail longer by then scrolled inside it.
   test('follows the height of the mail as it changes, without scrolling inside', async () => {
     const { screen } = await openMailWith('<p>Bonjour</p>');
-    const page = await mailPage(screen);
-    const frame = screen.getByTitle('Contenu du mail').element();
+    const { page, frame } = await shownMail(screen);
     const fits = () => frame.clientHeight >= page.documentElement.scrollHeight;
     await expect.poll(fits).toBe(true);
 
@@ -120,8 +119,7 @@ describe('the frame of a mail', () => {
   // Regression: the frame could grow, but never shrink back.
   test('shrinks back when the mail gets shorter', async () => {
     const { screen } = await openMailWith('<p>Bonjour</p><div id="longer" style="height: 1200px">');
-    const page = await mailPage(screen);
-    const frame = screen.getByTitle('Contenu du mail').element();
+    const { page, frame } = await shownMail(screen);
     await expect.poll(() => frame.clientHeight).toBeGreaterThanOrEqual(1200);
 
     page.getElementById('longer')?.remove();
@@ -133,8 +131,7 @@ describe('the frame of a mail', () => {
     const { screen } = await openMailWith(
       '<html><head><style>html, body { height: 100% !important; }</style></head><body><div style="height: 1500px">Bonjour</div></body></html>',
     );
-    await mailPage(screen);
-    const frame = screen.getByTitle('Contenu du mail').element();
+    const { frame } = await shownMail(screen);
 
     await expect.poll(() => frame.clientHeight).toBeGreaterThanOrEqual(1500);
   });
@@ -149,7 +146,7 @@ describe('a mail wider than the pane', () => {
     const { screen } = await openMailWith(
       '<div id="band">La Lettre</div><table id="wide" style="width: 3000px"><tr><td>Bonjour</td></tr></table>',
     );
-    const page = await mailPage(screen);
+    const { page } = await shownMail(screen);
     const frameWidth = page.documentElement.clientWidth;
 
     await expect.poll(() => rightEdge(page, 'wide')).toBeLessThanOrEqual(frameWidth + 1);
@@ -161,8 +158,7 @@ describe('a mail wider than the pane', () => {
     const { screen } = await openMailWith(
       '<table id="table" style="width: 500px"><tr><td>Bonjour</td></tr></table>',
     );
-    const page = await mailPage(screen);
-    const frame = screen.getByTitle('Contenu du mail').element();
+    const { page, frame } = await shownMail(screen);
 
     frame.style.width = '250px';
     await expect.poll(() => rightEdge(page, 'table')).toBeLessThanOrEqual(251);
@@ -177,7 +173,7 @@ describe('a mail wider than the pane', () => {
     const { screen } = await openMailWith(
       '<div id="padded" style="width: 100%; padding: 0 20px">Bonjour</div><hr id="rule" size="2" width="100%">',
     );
-    const page = await mailPage(screen);
+    const { page } = await shownMail(screen);
     const frameWidth = page.documentElement.clientWidth;
     const paddedWidth = () => page.getElementById('padded')?.getBoundingClientRect().width;
     await expect.poll(() => rightEdge(page, 'padded')).toBeLessThanOrEqual(frameWidth + 1);
@@ -200,20 +196,30 @@ async function animationFrames(count: number): Promise<void> {
 describe('a mail narrower than the pane', () => {
   test('keeps its own size', async () => {
     const { screen } = await openMailWith('<div id="card" style="width: 300px">Bonjour</div>');
-    const page = await mailPage(screen);
+    const { page } = await shownMail(screen);
 
     await expect.poll(() => rightEdge(page, 'card')).toBe(300);
   });
 });
 
 describe('the HTML of a mail, and what it loads', () => {
+  // The development server sends no policy: the page carries the one the api sends with it.
+  test('comes in a page that carries the policy of the mail frame', async () => {
+    const { screen } = await openMailWith('<p>Bonjour</p>');
+
+    const { page } = await shownMail(screen);
+
+    const policy = page.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    expect(policy?.getAttribute('content')).toBe(MAIL_FRAME_POLICY);
+  });
+
   test('shows its images as soon as it opens', async () => {
     onTestFinished(await serveRemoteImages());
     const { screen } = await openMailWith(
       `<p>Bonjour</p><img alt="logo" src="${REMOTE_IMAGE_URL}">`,
     );
 
-    const image = (await mailPage(screen)).querySelector('img');
+    const image = (await shownMail(screen)).page.querySelector('img');
 
     await expect.poll(() => image?.complete).toBe(true);
     expect(image?.naturalWidth).toBeGreaterThan(0);
@@ -225,7 +231,7 @@ describe('the HTML of a mail, and what it loads', () => {
       `<p>Bonjour</p><img alt="box" src="${window.location.origin}/icon-192.png">`,
     );
 
-    const image = (await mailPage(screen)).querySelector('img');
+    const image = (await shownMail(screen)).page.querySelector('img');
 
     await expect.poll(() => image?.complete).toBe(true);
     expect(image?.naturalWidth).toBe(0);

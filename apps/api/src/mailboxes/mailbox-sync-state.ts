@@ -5,7 +5,7 @@ import type { MailboxSync } from '@mailbox/shared';
  * How long a mailbox fails to be read before the app says so. A failure or two now and then, such
  * as Google not answering for a minute, is no news: the next run reads the mailbox again.
  */
-export const SYNC_INTERRUPTION_DELAY_MS = 10 * 60 * 1000;
+const SYNC_INTERRUPTION_DELAY_MS = 10 * 60 * 1000;
 
 type StoredMailbox = typeof mailbox.$inferSelect;
 
@@ -46,7 +46,12 @@ export function toMailboxSync(stored: StoredSync, now: Date): MailboxSync {
   }
   if (stored.initialSyncCompletedAt === null) {
     const { copiedCount, initialSyncTotal: totalCount } = stored;
-    return { state: 'copying', copiedCount, totalCount };
+    // Mails that arrive during the copy are stored too, past the count announced at its start.
+    return {
+      state: 'copying',
+      copiedCount: totalCount === null ? copiedCount : Math.min(copiedCount, totalCount),
+      totalCount,
+    };
   }
   return { state: 'upToDate', checkedAt: stored.lastSyncedAt?.toISOString() ?? null };
 }

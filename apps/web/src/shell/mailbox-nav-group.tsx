@@ -1,5 +1,5 @@
 import type { MailboxSummary } from '@mailbox/shared';
-import { Chip, NavGroup, NavGroupAction, Swatch, WarningDot } from '@mailbox/ui';
+import { Chip, Dot, NavGroup, NavGroupAction, Swatch } from '@mailbox/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { LayoutGridIcon } from 'lucide-react';
@@ -68,7 +68,7 @@ type Notice = ReturnType<typeof noticeOf>;
 /** At the end of a mailbox: its unread count, or a dot when it has not been read for a while. */
 function trailingOf(mailbox: MailboxSummary, notice: Notice) {
   if (notice === 'interrupted') {
-    return <WarningDot />;
+    return <Dot tone="warn" />;
   }
   return notice === undefined ? mailbox.unreadCount || undefined : undefined;
 }

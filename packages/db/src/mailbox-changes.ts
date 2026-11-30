@@ -1,14 +1,12 @@
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
-import type { Database, Transaction } from './database.ts';
+import { DATABASE_CONNECTION_TIMEOUT_MS, type Database, type Transaction } from './database.ts';
 
 /**
  * The channel of Postgres on which a change of the mail or of the state of a mailbox is told. Its
  * payload is the id of the mailbox, and nothing else: whoever listens reads what changed.
  */
-export const MAILBOX_CHANGES_CHANNEL = 'mailbox_changes';
-
-const CONNECTION_TIMEOUT_MS = 5_000;
+const MAILBOX_CHANGES_CHANNEL = 'mailbox_changes';
 
 /**
  * Tells whoever listens that the mail or the state of a mailbox changed. Inside a transaction, it
@@ -45,7 +43,7 @@ export async function listenToMailboxChanges(
 ): Promise<MailboxChangesListener> {
   const client = new pg.Client({
     connectionString: databaseUrl,
-    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    connectionTimeoutMillis: DATABASE_CONNECTION_TIMEOUT_MS,
   });
   let listening = false;
   // A connection that fails to open ends too: whoever opens it hears of it by the rejection.

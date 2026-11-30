@@ -1,13 +1,4 @@
-import {
-  Chip,
-  Kbd,
-  NavGroup,
-  NavGroupAction,
-  NavItem,
-  Skeleton,
-  Swatch,
-  WarningDot,
-} from '@mailbox/ui';
+import { Chip, Dot, Kbd, NavGroup, NavGroupAction, NavItem, Skeleton, Swatch } from '@mailbox/ui';
 import { InboxIcon, SearchIcon, SunIcon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { CatalogSection, SampleName } from './catalog-section.tsx';
@@ -98,7 +89,7 @@ function SampleNavigation() {
           description="alex@studio.example"
           href="#"
           title="Synchronisation interrompue"
-          trailing={<WarningDot />}
+          trailing={<Dot tone="warn" />}
           marker="warn"
         />
       </NavGroup>
