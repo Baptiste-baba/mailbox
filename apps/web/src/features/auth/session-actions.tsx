@@ -9,7 +9,7 @@ export function SessionActions() {
   const [othersSignedOut, setOthersSignedOut] = useState(false);
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 phone:flex-col phone:[&>button]:w-full">
         <SignOutOthersButton onSignedOut={() => setOthersSignedOut(true)} />
         <SignOutButton />
       </div>
