@@ -1,4 +1,4 @@
-import type { MailboxSummary, ThreadSummary } from '@mailbox/shared';
+import type { MailboxSummary, Thread, ThreadSummary } from '@mailbox/shared';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { fakeApi, testThread } from '../testing/fake-api.ts';
 import { serverEvents } from '../testing/fake-event-source.ts';
@@ -15,6 +15,25 @@ const personal = personalMailbox.id;
 function requestsTo(fetchMock: ReturnType<typeof fakeApi>, path: string): number {
   return fetchMock.mock.calls.filter(([url]) => url.includes(path)).length;
 }
+
+/** A thread of one message, with an HTML body. */
+const mailOfOneMessage: Thread = {
+  id: 'thread-a',
+  mailboxId: personal,
+  subject: 'Contrat de prestation',
+  messages: [
+    {
+      id: 'message-1',
+      from: { name: 'Nadia Benali', address: 'nadia@example.com' },
+      to: [{ name: 'Alex', address: personalMailbox.address }],
+      cc: [],
+      sentAt: '2026-11-07T17:42:00.000Z',
+      bodyText: 'Bonjour',
+      hasHtml: true,
+      attachments: [],
+    },
+  ],
+};
 
 describe('following the server as it changes', () => {
   test('shows a new mail without reloading', async () => {
@@ -57,6 +76,22 @@ describe('following the server, without reading more than needed', () => {
     serverEvents().tell({ type: 'mailboxChanged', mailboxId: personal });
 
     await expect.poll(() => requestsTo(fetchMock, '/api/threads?')).toBe(before + 1);
+  });
+
+  test('downloads the body of a mail once, even when told to read everything again', async () => {
+    const fetchMock = fakeApi({
+      threadPages: () => ({ threads: [testThread('thread-a', false)], nextCursor: null }),
+      thread: () => mailOfOneMessage,
+      messageBody: () => ({ html: '<p>Bonjour</p>' }),
+    });
+    await renderApp('/inbox/thread-a');
+    await expect.poll(() => requestsTo(fetchMock, '/body')).toBe(1);
+    const threadReads = requestsTo(fetchMock, '/threads/thread-a');
+
+    serverEvents().tell({ type: 'resync' });
+
+    await expect.poll(() => requestsTo(fetchMock, '/threads/thread-a')).toBe(threadReads + 1);
+    expect(requestsTo(fetchMock, '/body')).toBe(1);
   });
 });
 
