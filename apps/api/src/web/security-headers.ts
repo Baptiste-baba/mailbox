@@ -1,3 +1,4 @@
+import { MAIL_FRAME_PATH, MAIL_FRAME_POLICY } from '@mailbox/shared';
 import type { NextFunction, Request, Response } from 'express';
 
 // Everything comes from the app itself: no inline script or style, no remote image (tracking
@@ -10,8 +11,10 @@ const CONTENT_SECURITY_POLICY = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+// The page a mail is shown in, which only the app may show in a frame: a page cannot say so itself.
+const MAIL_FRAME_PAGE_POLICY = `${MAIL_FRAME_POLICY}; frame-ancestors 'self'`;
+
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
   // A link opened from a mail must not tell the site it leads to where it was clicked.
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
@@ -20,11 +23,11 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 };
 
-export function setSecurityHeaders(
-  _request: Request,
-  response: Response,
-  next: NextFunction,
-): void {
-  response.set(SECURITY_HEADERS);
+export function setSecurityHeaders(request: Request, response: Response, next: NextFunction): void {
+  response.set({
+    ...SECURITY_HEADERS,
+    'Content-Security-Policy':
+      request.path === MAIL_FRAME_PATH ? MAIL_FRAME_PAGE_POLICY : CONTENT_SECURITY_POLICY,
+  });
   next();
 }

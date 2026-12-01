@@ -1,5 +1,5 @@
 import { mailboxListSchema, setupResponseSchema } from '@mailbox/shared';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ApiError } from './api-error.ts';
 import { fetchApi, postApi, sendApi } from './fetch-api.ts';
 import { ServerUnreachableError } from './server-unreachable-error.ts';
@@ -81,6 +81,76 @@ describe('postApi', () => {
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe('/api/auth/setup');
     expect(init).toMatchObject({ method: 'POST', body: '{"username":"alex"}' });
+  });
+});
+
+/** AbortSignal.timeout, on the fake clock of the test, which it does not follow by itself. */
+function timeoutOnFakeClock(milliseconds: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => {
+    controller.abort(new DOMException('The request timed out', 'TimeoutError'));
+  }, milliseconds);
+  return controller.signal;
+}
+
+/** The api, answering after `delayMs`, unless the browser gives the request up first. */
+function answerAfter(delayMs: number) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((resolve, reject) => {
+          const answering = setTimeout(() => resolve(Response.json({ mailboxes: [] })), delayMs);
+          init?.signal?.addEventListener('abort', () => {
+            clearTimeout(answering);
+            reject(init.signal?.reason);
+          });
+        }),
+    ),
+  );
+}
+
+describe('waiting for the api', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(timeoutOnFakeClock);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  test('gives up a read the api leaves unanswered for 15 seconds', async () => {
+    answerAfter(20_000);
+
+    const read = expect(fetchApi('/mailboxes', mailboxListSchema)).rejects.toBeInstanceOf(
+      ServerUnreachableError,
+    );
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    await read;
+  });
+
+  // Regression: removing a mailbox, or finishing its connection, waits on the provider, which may
+  // take the api longer than 15 seconds; the app told a failure while the action succeeded.
+  test('waits for the outcome of an action the api takes a minute to carry out', async () => {
+    answerAfter(60_000);
+
+    const removal = expect(sendApi('DELETE', '/mailboxes/mailbox-1', undefined)).resolves;
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    await removal.toBeUndefined();
+  });
+
+  test('gives up an action the api leaves unanswered for 90 seconds', async () => {
+    answerAfter(120_000);
+
+    const removal = expect(sendApi('DELETE', '/mailboxes/mailbox-1', undefined)).rejects;
+    await vi.advanceTimersByTimeAsync(90_000);
+
+    await removal.toBeInstanceOf(ServerUnreachableError);
   });
 });
 
