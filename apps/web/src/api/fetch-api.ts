@@ -3,7 +3,12 @@ import type * as z from 'zod';
 import { ApiError } from './api-error.ts';
 import { ServerUnreachableError } from './server-unreachable-error.ts';
 
-const REQUEST_TIMEOUT_MS = 15_000;
+const READ_TIMEOUT_MS = 15_000;
+// The api carries an action out even once the browser stops waiting: given up too soon, an action
+// that succeeds would be told as failed. The longest the api takes is to finish connecting a
+// mailbox: two requests to the provider, of three attempts of 10 s at most each
+// (packages/providers/src/http/send-request.ts).
+const ACTION_TIMEOUT_MS = 90_000;
 
 interface ApiRequest {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -17,7 +22,7 @@ export function apiUrl(path: string): string {
 }
 
 async function requestApi(path: string, { method, body, signal }: ApiRequest): Promise<Response> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(method === 'GET' ? READ_TIMEOUT_MS : ACTION_TIMEOUT_MS);
   const headers = new Headers({ accept: 'application/json' });
   if (body !== undefined) {
     headers.set('content-type', 'application/json');
