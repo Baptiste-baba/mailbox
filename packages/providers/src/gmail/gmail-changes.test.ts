@@ -75,7 +75,9 @@ describe('listing what changed in a Gmail mailbox', () => {
       nextCursor: '8430',
     });
   });
+});
 
+describe('listing what changed in a Gmail mailbox, page after page', () => {
   it('stops at the last record read when more follow', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({
@@ -88,6 +90,30 @@ describe('listing what changed in a Gmail mailbox', () => {
     const changes = await provider.listChanges('the-access-token', '8421');
 
     expect(changes?.nextCursor).toBe('8425');
+  });
+
+  // Regression: a page without records that announced more moved the cursor past them all.
+  it('follows a page that holds no record but announces more', async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ nextPageToken: 'the-next-page', historyId: '9000' }))
+      .mockResolvedValueOnce(
+        Response.json({
+          history: [record('8422', 'message-1')],
+          nextPageToken: 'the-page-after',
+          historyId: '9000',
+        }),
+      );
+
+    const changes = await provider.listChanges('the-access-token', '8421');
+
+    expect(changes).toEqual({
+      changedMessageIds: ['message-1'],
+      goneMessageIds: [],
+      nextCursor: '8422',
+    });
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
+      `${API}/history?startHistoryId=8421&maxResults=100&pageToken=the-next-page`,
+    );
   });
 });
 
