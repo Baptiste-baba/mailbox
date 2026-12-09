@@ -9,6 +9,13 @@ import { type AppScreen, renderApp } from '../testing/render-app.tsx';
 const SCREEN_TOP = 36;
 const SCREEN_BOTTOM = 34;
 
+/** What iOS leaves on the side of the camera, an iPhone turned sideways. */
+const SCREEN_SIDE = 59;
+/** What iPadOS leaves at the top, its status bar and the blur below it, and at the foot. */
+const IPAD_TOP = 60;
+const IPAD_BOTTOM = 20;
+const SCREEN_EDGES = ['--screen-top', '--screen-bottom', '--screen-left', '--screen-right'];
+
 function installOnIphone() {
   document.documentElement.style.setProperty('--screen-top', `${SCREEN_TOP}px`);
   document.documentElement.style.setProperty('--screen-bottom', `${SCREEN_BOTTOM}px`);
@@ -16,8 +23,9 @@ function installOnIphone() {
 
 afterEach(async () => {
   vi.unstubAllGlobals();
-  document.documentElement.style.removeProperty('--screen-top');
-  document.documentElement.style.removeProperty('--screen-bottom');
+  for (const edge of SCREEN_EDGES) {
+    document.documentElement.style.removeProperty(edge);
+  }
   await page.viewport(1440, 900);
 });
 
@@ -98,6 +106,42 @@ describe('pages of an app installed on an iPhone', () => {
     await expect.element(brand).toBeVisible();
 
     expect(brand.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(SCREEN_TOP);
+  });
+});
+
+describe('app installed on an iPhone turned sideways', () => {
+  test('keeps the list and the mail clear of the camera, on either side', async () => {
+    document.documentElement.style.setProperty('--screen-left', `${SCREEN_SIDE}px`);
+    document.documentElement.style.setProperty('--screen-right', `${SCREEN_SIDE}px`);
+    fakeThreads(3);
+    await page.viewport(844, 390);
+    const { screen } = await renderApp('/inbox/thread-1');
+    await expect.element(screen.getByText('Corps de thread-1')).toBeVisible();
+
+    const list = screen.getByRole('region', { name: 'Liste des mails' }).element();
+    expect(list.getBoundingClientRect().left).toBe(SCREEN_SIDE);
+    const mail = screen.getByRole('main').element();
+    expect(mail.getBoundingClientRect().right).toBe(844 - SCREEN_SIDE);
+  });
+});
+
+describe('app installed on an iPad', () => {
+  test('keeps the sidebar clear of the status bar and the home bar once, as the list', async () => {
+    document.documentElement.style.setProperty('--screen-top', `${IPAD_TOP}px`);
+    document.documentElement.style.setProperty('--screen-bottom', `${IPAD_BOTTOM}px`);
+    fakeThreads(3);
+    await page.viewport(820, 1180);
+    const { screen } = await renderApp('/inbox');
+    const settings = screen.getByRole('link', { name: 'Réglages' });
+    await expect.element(settings).toBeVisible();
+
+    const brand = screen.getByText('MailBox', { exact: true }).element();
+    expect(brand.getBoundingClientRect().top).toBeGreaterThanOrEqual(IPAD_TOP);
+    expect(brand.getBoundingClientRect().top).toBeLessThan(2 * IPAD_TOP);
+    expect(topOf(screen, 'heading', 'Réception')).toBeLessThan(2 * IPAD_TOP);
+    const settingsBottom = settings.element().getBoundingClientRect().bottom;
+    expect(settingsBottom).toBeLessThanOrEqual(1180 - IPAD_BOTTOM);
+    expect(settingsBottom).toBeGreaterThan(1180 - 2 * IPAD_BOTTOM);
   });
 });
 

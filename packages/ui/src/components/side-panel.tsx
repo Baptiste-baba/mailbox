@@ -1,4 +1,5 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { useModalDialog } from '../use-modal-dialog.ts';
 
 interface SidePanelProps {
   open: boolean;
@@ -18,25 +19,11 @@ interface SidePanelProps {
  * only there while it is open.
  */
 export function SidePanel({ open, onClose, label, closeLabel, children }: SidePanelProps) {
-  const panelRef = useRef<HTMLDialogElement>(null);
-  // Before the page is painted: the content goes with the panel, never shown without it.
-  useLayoutEffect(() => {
-    const panel = panelRef.current;
-    if (open && panel?.open === false) {
-      panel.showModal();
-    } else if (!open && panel?.open === true) {
-      panel.close();
-    }
-  }, [open]);
+  const modal = useModalDialog(open, onClose);
   return (
     <dialog
-      ref={panelRef}
+      {...modal}
       aria-label={label}
-      // Escape and the back button ask, as a touch beside does: the app decides when it closes.
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
       className="m-0 size-full max-h-none max-w-none bg-transparent p-0 backdrop:bg-transparent"
     >
       {open && (

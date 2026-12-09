@@ -45,7 +45,7 @@ export function Shell() {
 function CompactFrame() {
   useVisibleHeight();
   return (
-    <div className="fixed inset-x-0 top-0 h-[var(--visible-height,100dvh)] translate-y-(--visible-top) bg-chrome pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div className="fixed inset-x-0 top-0 h-[var(--visible-height,100dvh)] translate-y-(--visible-top) bg-chrome px-screen-0">
       <Outlet />
     </div>
   );
@@ -60,8 +60,9 @@ function DesktopFrame() {
   const onSidebarResize = useCollapseOnNarrowWindow(sidebar);
   return (
     // The columns take the height of their parent: the window, so that only the columns scroll.
-    // Installed on an iPad, the app keeps clear of its status bar and home bar.
-    <div className="h-dvh min-h-160 bg-chrome pt-screen-0 pb-screen-0">
+    // Installed on an iPad, the frame keeps clear of its status bar and home bar once for all its
+    // columns: within it, the edges of the screen are already behind.
+    <div className="h-dvh min-h-160 bg-chrome pt-screen-0 pb-screen-0 *:[--screen-bottom:0px] *:[--screen-top:0px]">
       <ResizableColumns id="shell">
         <ResizableColumn
           id="sidebar"

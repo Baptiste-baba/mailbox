@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { fakeThreads } from '../testing/fake-threads.ts';
 import { type AppScreen, renderApp } from '../testing/render-app.tsx';
+import { threadListScroller } from '../testing/thread-list-scroller.ts';
 import { emulateTouchScreen, smallTouchTargets } from '../testing/touch-screen.ts';
 
 afterEach(async () => {
@@ -53,8 +54,7 @@ describe('touch targets on a phone', () => {
   test('are 44 px or more on the bubbles of a scrolled list', async () => {
     const screen = await openWithFinger('/inbox', PHONE);
     await expect.element(loaded(screen, '/inbox')).toBeVisible();
-    const scroller = screen.getByRole('list').element().parentElement;
-    scroller?.scrollTo({ top: 600 });
+    threadListScroller(screen).scrollTo({ top: 600 });
     const backToTop = screen.getByRole('button', { name: 'Revenir en haut de la liste' });
 
     await expect.poll(() => backToTop.element().closest('[inert]')).toBeNull();

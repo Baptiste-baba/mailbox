@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { fakeThreads } from '../testing/fake-threads.ts';
 import { type AppScreen, renderApp } from '../testing/render-app.tsx';
+import { threadListScroller } from '../testing/thread-list-scroller.ts';
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -56,8 +57,8 @@ describe('"Nouveau" and the list beneath', () => {
     await page.viewport(390, 844);
     const { screen } = await renderApp('/inbox');
     await expect.element(screen.getByText('Sujet thread-0', { exact: true })).toBeVisible();
-    const scroller = screen.getByRole('list').element().parentElement;
-    scroller?.scrollTo({ top: scroller.scrollHeight });
+    const scroller = threadListScroller(screen);
+    scroller.scrollTo({ top: scroller.scrollHeight });
 
     const lastCard = screen.getByRole('link', { name: /Sujet thread-39\b/ });
     await expect.element(lastCard).toBeVisible();
