@@ -3,6 +3,7 @@ export { Avatar } from './components/avatar.tsx';
 export { BarButton } from './components/bar-button.tsx';
 export { BareInput } from './components/bare-input.tsx';
 export { Button } from './components/button.tsx';
+export { ButtonLink } from './components/button-link.tsx';
 export { Card } from './components/card.tsx';
 export { Checkbox } from './components/checkbox.tsx';
 export { Chip } from './components/chip.tsx';
