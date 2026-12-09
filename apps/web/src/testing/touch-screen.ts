@@ -4,7 +4,7 @@ import { cdp } from 'vitest/browser';
 const FINGER = 44;
 
 const CONTROLS =
-  'a[href], button, input:not([type="hidden"]), select, textarea, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+  'a[href], button, summary, input:not([type="hidden"]), select, textarea, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
 /**
  * Drives the page with a finger, as a phone does: `(pointer: coarse)` matches and `touch:` styles

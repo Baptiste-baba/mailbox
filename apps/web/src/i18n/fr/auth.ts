@@ -18,6 +18,7 @@ export const auth = {
 
 export const authenticator = {
   qrLabel: 'QR code à scanner avec ton application d’authentification',
+  addToApp: 'Ajouter à l’application',
   secretLabel: 'Ou saisis cette clé dans l’application',
   copy: 'Copier',
   copied: 'Copié',

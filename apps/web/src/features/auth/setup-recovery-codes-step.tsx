@@ -30,16 +30,17 @@ export function SetupRecoveryCodesStep({
         </Button>
       }
     >
-      <div className="grid grid-cols-[1fr_auto] items-center gap-8">
+      <div className="grid grid-cols-[1fr_auto] items-center gap-8 phone:grid-cols-1 phone:gap-6">
+        {/* On a phone too, each code stays on one line: cut in two, it would be copied out wrong. */}
         <ul
           aria-label={fr.setup.recoveryListLabel}
-          className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg bg-field px-6 py-4 text-center text-body font-medium tracking-wide"
+          className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-lg bg-field px-6 py-4 text-center text-body font-medium tracking-wide phone:gap-x-4 phone:px-4 phone:text-base phone:whitespace-nowrap"
         >
           {recoveryCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}
         </ul>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 phone:grid phone:grid-cols-2">
           <CopyButton
             text={asText}
             label={fr.setup.copyCodes}
@@ -62,7 +63,7 @@ export function SetupRecoveryCodesStep({
             {fr.setup.download}
           </Button>
           <Checkbox
-            className="mt-2"
+            className="mt-2 phone:col-span-2"
             label={fr.setup.savedConfirmation}
             checked={saved}
             onChange={(event) => setSaved(event.target.checked)}

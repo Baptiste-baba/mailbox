@@ -13,7 +13,7 @@ function onTouchScreenChange(onChange: () => void): () => void {
   return () => query.removeEventListener('change', onChange);
 }
 
-/** Whether a finger drives the screen: keyboard shortcuts are then nothing to mention. */
+/** Whether a finger drives the screen, as on a phone or a tablet. */
 export function useTouchScreen(): boolean {
   return useSyncExternalStore(onTouchScreenChange, isTouchScreen);
 }
