@@ -1,7 +1,7 @@
 import { mailbox, notifyMailboxChange } from '@mailbox/db';
 import { requireMailProvider } from '@mailbox/providers';
 import { AppError, type MailProvider } from '@mailbox/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { KeptAccess, SyncContext } from './sync-context.ts';
 
 /** An access is renewed while it still holds this long: a run never ends on an expired one. */
@@ -54,6 +54,27 @@ function stillHolds(kept: KeptAccess | undefined, stored: StoredAccess): kept is
 }
 
 /**
+ * Marks the mailbox as waiting for its user to sign in again, unless they did meanwhile: the
+ * sign-in the provider refused is then no longer the one the mailbox keeps.
+ */
+async function askToSignInAgain(context: SyncContext, stored: StoredAccess): Promise<void> {
+  const marked = await context.database
+    .update(mailbox)
+    .set({ status: 'reconnect_required' })
+    .where(
+      and(
+        eq(mailbox.id, stored.id),
+        eq(mailbox.refreshTokenEncrypted, stored.refreshTokenEncrypted),
+      ),
+    )
+    .returning({ id: mailbox.id });
+  if (marked.length > 0) {
+    await notifyMailboxChange(context.database, stored.id);
+    context.logger.warn({ mailboxId: stored.id }, 'Mailbox waiting for its user to sign in again');
+  }
+}
+
+/**
  * An access to read a mailbox at its provider: the one in use while it holds, else a new one.
  * None when the provider no longer accepts what was kept of the sign-in, or when that cannot be
  * read any more: the mailbox is marked as waiting for its user to sign in again, and the other
@@ -70,12 +91,7 @@ export async function openMailboxAccess(
   const access = stillHolds(kept, stored) ? kept : await renewAccess(context, provider, stored);
   if (access === undefined) {
     context.accesses.delete(stored.id);
-    await context.database
-      .update(mailbox)
-      .set({ status: 'reconnect_required' })
-      .where(eq(mailbox.id, stored.id));
-    await notifyMailboxChange(context.database, stored.id);
-    context.logger.warn({ mailboxId: stored.id }, 'Mailbox waiting for its user to sign in again');
+    await askToSignInAgain(context, stored);
     return undefined;
   }
   context.accesses.set(stored.id, access);

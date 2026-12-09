@@ -40,6 +40,8 @@ export class FakeProvider implements MailProvider {
   goneOnceListed = new Set<string>();
   /** Runs before each mail is read: what happens meanwhile, at the provider or in the app. */
   beforeRead: (() => Promise<void>) | undefined;
+  /** Runs while an access is renewed: what happens meanwhile in the app. */
+  duringRenewal: (() => Promise<void>) | undefined;
   /** Page tokens the provider no longer knows. */
   lostPages = new Set<string>();
   /** The provider no longer keeps what changed before this cursor. */
@@ -64,13 +66,14 @@ export class FakeProvider implements MailProvider {
     this.changes.push({ providerMessageId, gone: true });
   }
 
-  renewAccess(): Promise<ProviderAccess> {
+  async renewAccess(): Promise<ProviderAccess> {
     this.renewals += 1;
+    await this.duringRenewal?.();
     if (this.accessWithdrawn) {
-      return Promise.reject(new AppError('MAILBOX_RECONNECTION_REQUIRED', 'Access withdrawn'));
+      throw new AppError('MAILBOX_RECONNECTION_REQUIRED', 'Access withdrawn');
     }
     const expiresAt = new Date(Date.now() + 3_600_000);
-    return Promise.resolve({ accessToken: FAKE_ACCESS_TOKEN, expiresAt });
+    return { accessToken: FAKE_ACCESS_TOKEN, expiresAt };
   }
 
   listMessages(_accessToken: string, pageToken: string | null) {
