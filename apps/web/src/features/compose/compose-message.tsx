@@ -29,7 +29,7 @@ export function ComposeMessage({ draft, onChange, barEnd }: ComposeMessageProps)
         <SelectionBubble editor={editor} onWriteLink={writeLink} />
       </div>
       {/* On a phone, the bar at the foot of the screen keeps clear of the home bar. */}
-      <div className="flex-none phone:pb-screen-0">
+      <div className="flex-none compact:pb-screen-0">
         {writingLink ? (
           <LinkPanel editor={editor} onDone={() => setWritingLink(false)} />
         ) : (

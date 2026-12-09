@@ -12,8 +12,8 @@ import { useCloseComposer } from './use-close-composer.ts';
 
 /**
  * The new mail being written, in a card filling the pane as an open thread does. Closing it keeps
- * what was written; the trash throws it away. On a phone, "Envoyer" goes to the top and the other
- * actions join the formatting, in the one bar the keyboard leaves room for.
+ * what was written; the trash throws it away. On a phone, upright or sideways, "Envoyer" goes to
+ * the top and the other actions join the formatting, in the one bar the keyboard leaves room for.
  */
 export function ComposePane() {
   const close = useCloseComposer();
@@ -30,7 +30,7 @@ export function ComposePane() {
     discard();
     close();
   };
-  if (useLayout() === 'phone') {
+  if (useLayout() !== 'desktop') {
     return (
       <div className="flex h-full flex-col bg-surface">
         <PhoneComposeHeader onClose={close} />
