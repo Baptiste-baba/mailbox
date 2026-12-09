@@ -1,4 +1,4 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -57,13 +57,29 @@ function targetIndex(key: string, index: number, count: number, columns: number)
   return step === undefined ? undefined : (index + step + count) % count;
 }
 
-/** Keeps the menu by its button, below it, or above when there is no room below. */
+/** Room kept between the menu and the edges of the window. */
+const WINDOW_MARGIN = 8;
+
+/**
+ * Keeps the menu by its button, below it, or above when there is more room there. Taller than the
+ * room left, such as on a phone turned sideways, it scrolls.
+ */
 function placeMenu(button: HTMLElement, menu: HTMLElement): () => void {
   return autoUpdate(button, menu, () => {
     computePosition(button, menu, {
       placement: 'bottom-start',
       strategy: 'fixed',
-      middleware: [offset(6), flip(), shift({ padding: 8 })],
+      middleware: [
+        offset(6),
+        flip({ padding: WINDOW_MARGIN }),
+        shift({ padding: WINDOW_MARGIN }),
+        size({
+          padding: WINDOW_MARGIN,
+          apply: ({ availableHeight }) => {
+            menu.style.maxHeight = `${availableHeight}px`;
+          },
+        }),
+      ],
     }).then(({ x, y }) => {
       menu.style.left = `${x}px`;
       menu.style.top = `${y}px`;
@@ -138,7 +154,7 @@ export function ChoiceMenu({
         style={{ gridTemplateColumns: `repeat(${columns}, auto)` }}
         // Laid out only once open: a display of its own would keep the closed menu on screen.
         className={joinClassNames(
-          'inset-auto m-0 gap-0.5 p-1.5 open:grid',
+          'inset-auto m-0 gap-0.5 overflow-y-auto p-1.5 open:grid',
           floatingSurfaceClassNames,
         )}
       >
@@ -174,7 +190,7 @@ function MenuButton({ menuId, label, buttonRef, children }: MenuButtonProps) {
       aria-label={label}
       title={label}
       className={joinClassNames(
-        'inline-flex h-10 flex-none items-center gap-1 rounded-md px-2 text-ink-2 available:hover:bg-field available:hover:text-ink [&>svg]:icon-14',
+        'inline-flex h-10 flex-none items-center gap-1 rounded-md px-2 text-ink-2 touch:h-11 available:hover:bg-field available:hover:text-ink [&>svg]:icon-14',
         pressableClassNames,
       )}
     >
@@ -204,8 +220,8 @@ function ChoiceItem({ choice, checked, compact, onChoose }: ChoiceItemProps) {
       className={joinClassNames(
         'rounded-md hover:bg-field focus-visible:bg-field',
         compact
-          ? 'grid size-9 place-items-center aria-checked:bg-tint'
-          : 'flex min-h-9 items-center gap-6 py-1 pr-2 pl-3 text-left',
+          ? 'grid size-9 place-items-center aria-checked:bg-tint touch:size-11'
+          : 'flex min-h-9 items-center gap-6 py-1 pr-2 pl-3 text-left touch:min-h-11',
       )}
     >
       <span className={compact ? undefined : 'flex-1'}>{choice.content ?? choice.label}</span>

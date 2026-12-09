@@ -62,7 +62,7 @@ export function Button({
     <button
       type={type}
       className={joinClassNames(
-        'inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap font-medium touch:min-h-11',
+        'inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap font-medium touch:min-h-11 touch:min-w-11',
         floating ? 'rounded-full shadow-float' : 'rounded-md',
         pressableClassNames,
         variantClassNames[variant],

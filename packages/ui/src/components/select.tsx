@@ -32,7 +32,8 @@ export function Select({ value, onChange, options, children, ...selectProps }: S
         {...selectProps}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+        // On a touch screen it reaches into the room around it, for a 44 px target.
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0 touch:-inset-y-2"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

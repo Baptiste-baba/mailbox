@@ -1,6 +1,7 @@
 import { PaneCard, PaneMessage, Skeleton } from '@mailbox/ui';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { fr } from '../../i18n/fr.ts';
+import { useTouchScreen } from '../../shell/touch-screen.ts';
 import { ThreadBackButton } from './thread-back-button.tsx';
 import { ThreadToolbar } from './thread-toolbar.tsx';
 
@@ -17,7 +18,8 @@ export function ThreadMessage({ message, onRetry }: { message: string; onRetry?:
 
 /** The pane before a thread is chosen. */
 export function ThreadPlaceholder() {
-  return <PaneMessage message={fr.thread.placeholder} />;
+  const touchScreen = useTouchScreen();
+  return <PaneMessage message={touchScreen ? fr.thread.touchPlaceholder : fr.thread.placeholder} />;
 }
 
 /** Stands in for the thread when it fails to render, so that the list stays usable. */
