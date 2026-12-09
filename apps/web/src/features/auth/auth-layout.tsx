@@ -16,7 +16,7 @@ interface AuthLayoutProps {
 export function AuthLayout({ title, intro, progress, wide = false, children }: AuthLayoutProps) {
   return (
     // Clear of the camera of a phone turned sideways, which the page runs under.
-    <div className="flex min-h-dvh flex-col bg-chrome pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div className="flex min-h-dvh flex-col bg-chrome px-screen-0">
       <header className="box-content flex h-18 flex-none items-center px-7 pt-screen-0 compact:h-14 compact:px-4">
         <Brand />
       </header>

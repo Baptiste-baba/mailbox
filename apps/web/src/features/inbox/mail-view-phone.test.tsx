@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { fakeThreads } from '../../testing/fake-threads.ts';
 import { type AppScreen, renderApp } from '../../testing/render-app.tsx';
+import { threadListScroller } from '../../testing/thread-list-scroller.ts';
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -12,22 +13,13 @@ function listRegion(screen: AppScreen) {
   return screen.getByRole('region', { name: 'Liste des mails' });
 }
 
-/** The element that scrolls the threads: the parent of their list. */
-function listScroller(screen: AppScreen): HTMLElement {
-  const scroller = screen.getByRole('list').element().parentElement;
-  if (scroller === null) {
-    throw new Error('The list of threads has no scroll area.');
-  }
-  return scroller;
-}
-
 describe('mail view on a phone', () => {
   test('opens a thread over the whole screen, and comes back to the list where it was', async () => {
     fakeThreads(40);
     await page.viewport(390, 844);
     const { screen, router } = await renderApp('/inbox');
     await expect.element(screen.getByText('Sujet thread-0', { exact: true })).toBeVisible();
-    listScroller(screen).scrollTop = 1200;
+    threadListScroller(screen).scrollTop = 1200;
     const thread = screen.getByRole('link', { name: /Sujet thread-12\b/ });
     await thread.click();
 
@@ -38,7 +30,7 @@ describe('mail view on a phone', () => {
 
     await expect.poll(() => router.state.location.pathname).toBe('/inbox');
     await expect.element(listRegion(screen)).toBeVisible();
-    expect(listScroller(screen).scrollTop).toBe(1200);
+    expect(threadListScroller(screen).scrollTop).toBe(1200);
   });
 });
 

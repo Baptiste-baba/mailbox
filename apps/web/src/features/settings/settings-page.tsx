@@ -11,7 +11,7 @@ export function SettingsPage() {
   const securityId = useId();
   return (
     <main className="h-full overflow-y-auto bg-page">
-      <div className="mx-auto flex w-full max-w-216 flex-col px-8 pt-5 pb-16 compact:px-4 compact:pt-screen-5">
+      <div className="mx-auto flex w-full max-w-216 flex-col px-8 pt-screen-5 pb-16 compact:px-4">
         <div className="flex items-center gap-3">
           <SettingsBackButton />
           <h1 className="text-title font-semibold text-heading">{fr.settings.title}</h1>

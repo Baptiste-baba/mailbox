@@ -6,7 +6,7 @@ export type ButtonSize = 'lg' | 'field' | 'md' | 'sm';
 
 // Hover states reuse the colour tokens. The border of `secondary` is drawn within its height, so every
 // variant of a size lines up.
-const variantClassNames: Record<ButtonVariant, string> = {
+export const buttonVariantClassNames: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-on-primary available:hover:bg-primary-hover',
   secondary: 'border border-line bg-surface text-ink available:hover:bg-field',
   // An action that cannot be undone, such as removing: never the default one.
@@ -41,7 +41,7 @@ export function buttonClassNames(variant: ButtonVariant, size: ButtonSize): stri
   return joinClassNames(
     'inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap font-medium touch:min-h-11 touch:min-w-11',
     pressableClassNames,
-    variantClassNames[variant],
+    buttonVariantClassNames[variant],
     sizeClassNames[size],
     paddingClassName(variant, size),
   );

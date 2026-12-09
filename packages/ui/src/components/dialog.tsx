@@ -1,5 +1,6 @@
 import { XIcon } from 'lucide-react';
-import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useId } from 'react';
+import { useModalDialog } from '../use-modal-dialog.ts';
 import { Alert } from './alert.tsx';
 import { Button } from './button.tsx';
 import { IconButton } from './icon-button.tsx';
@@ -21,26 +22,12 @@ interface DialogProps {
  * what was typed in it would be lost.
  */
 export function Dialog({ open, onClose, title, closeLabel, children }: DialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const modal = useModalDialog(open, onClose);
   const titleId = useId();
-  // Before the page is painted: the content goes with the dialog, never shown without it.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (open && dialog?.open === false) {
-      dialog.showModal();
-    } else if (!open && dialog?.open === true) {
-      dialog.close();
-    }
-  }, [open]);
   return (
     <dialog
-      ref={dialogRef}
+      {...modal}
       aria-labelledby={titleId}
-      // Escape asks, as the close button does: the app decides when the dialog closes.
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
       className="m-auto w-120 rounded-xl border border-line bg-surface text-ink shadow-card backdrop:bg-scrim"
     >
       {open && (

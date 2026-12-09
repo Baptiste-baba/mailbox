@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { buttonVariantClassNames } from '../button-class-names.ts';
 import { joinClassNames } from '../join-class-names.ts';
 import { pressableClassNames } from '../pressable-class-names.ts';
 
@@ -23,7 +24,8 @@ export function FloatingButton({
       type={type}
       aria-label={label}
       className={joinClassNames(
-        'absolute right-4 bottom-[max(--spacing(4),var(--screen-bottom))] z-10 grid size-15 place-items-center rounded-full bg-primary text-on-primary shadow-float available:hover:bg-primary-hover [&>svg]:icon-24',
+        'absolute right-4 bottom-[max(--spacing(4),var(--screen-bottom))] z-10 grid size-15 place-items-center rounded-full shadow-float [&>svg]:icon-24',
+        buttonVariantClassNames.primary,
         pressableClassNames,
         className,
       )}
