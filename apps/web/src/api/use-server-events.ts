@@ -5,7 +5,7 @@ import { apiUrl } from './fetch-api.ts';
 import { mailboxesQuery } from './mailboxes-query.ts';
 import { MESSAGE_BODY_KEY } from './message-body-query.ts';
 import { threadPagesShowing } from './thread-pages-query.ts';
-import { THREAD_KEY } from './thread-query.ts';
+import { threadsOf } from './thread-query.ts';
 
 /** Reads again whatever the server may have changed meanwhile: all but the bodies of mail. */
 function readEverythingAgain(queryClient: QueryClient): Promise<void> {
@@ -20,10 +20,9 @@ async function follow(queryClient: QueryClient, event: ServerEvent): Promise<voi
   if (event.type === 'mailboxChanged') {
     await Promise.all([
       queryClient.invalidateQueries(mailboxesQuery),
-      ...threadPagesShowing(event.mailboxId).map((queryKey) =>
-        queryClient.invalidateQueries({ queryKey }),
+      ...[...threadPagesShowing(event.mailboxId), ...threadsOf(queryClient, event.mailboxId)].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
       ),
-      queryClient.invalidateQueries({ queryKey: [THREAD_KEY] }),
     ]);
   } else if (event.type === 'resync') {
     await readEverythingAgain(queryClient);
