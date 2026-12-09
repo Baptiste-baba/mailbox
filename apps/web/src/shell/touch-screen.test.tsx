@@ -6,6 +6,7 @@ import { emulateTouchScreen, smallTouchTargets } from '../testing/touch-screen.t
 
 afterEach(async () => {
   vi.unstubAllGlobals();
+  localStorage.clear();
   await emulateTouchScreen(false);
   await page.viewport(1440, 900);
 });
@@ -93,6 +94,7 @@ describe('touch targets on a phone turned sideways', () => {
     const screen = await openWithFinger('/inbox/new', SIDEWAYS);
     await expect.element(loaded(screen, '/inbox/new')).toBeVisible();
     expect(await smallTouchTargets()).toEqual([]);
+    await screen.getByRole('button', { name: 'Plus de mise en forme' }).click();
 
     for (const name of ['Police', 'Couleur du texte']) {
       await screen.getByRole('button', { name }).click();

@@ -26,18 +26,19 @@ interface FormatBarProps {
  * The formatting of the message, above the actions of the mail: each button lights up while the
  * text at the cursor has its style, and gives the keyboard back to the text once pressed. Folded,
  * it holds the common options only; the button at its end unfolds it to all of them. On a phone,
- * folded, it leaves out the font, its size and its colour, for the rest to fit on one line.
+ * upright or sideways, folded, it leaves out the font, its size and its colour, for the rest to fit
+ * on one line.
  */
 export function FormatBar({ editor, onWriteLink, end }: FormatBarProps) {
   const { unfolded, toggleUnfolded } = useFormatBarUnfolded();
   const { active, run, clear } = useFormatting(editor);
-  const phone = useLayout() === 'phone';
+  const compact = useLayout() !== 'desktop';
   return (
     <Toolbar
       label={fr.compose.formatting}
-      className="flex-none border-t border-line px-4 py-1.5 phone:px-2"
+      className="flex-none border-t border-line px-4 py-1.5 compact:px-2"
     >
-      {(unfolded || !phone) && (
+      {(unfolded || !compact) && (
         <ToolbarGroup>
           <FontMenu editor={editor} />
           <SizeStepper editor={editor} />

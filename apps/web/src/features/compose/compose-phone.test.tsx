@@ -9,9 +9,9 @@ afterEach(async () => {
   await page.viewport(1440, 900);
 });
 
-async function writeOnPhone(width = 390) {
+async function writeOnPhone(width = 390, height = 844) {
   fakeThreads(3);
-  await page.viewport(width, 844);
+  await page.viewport(width, height);
   const rendered = await renderApp('/inbox');
   await rendered.screen.getByRole('button', { name: 'Nouveau mail' }).click();
   await userEvent.type(rendered.screen.getByRole('textbox', { name: 'Objet' }), 'Dîner samedi');
@@ -80,4 +80,20 @@ describe('top of a new mail on a phone', () => {
       expect(bar.element().getBoundingClientRect().height).toBeLessThan(60);
     },
   );
+});
+
+describe('new mail on a phone turned sideways', () => {
+  test('keeps "Envoyer" at the top, one bar at the foot, and the message between them', async () => {
+    const { screen } = await writeOnPhone(844, 390);
+    const bar = screen.getByRole('toolbar', { name: 'Mise en forme' });
+    await expect.element(bar.getByRole('button', { name: 'Joindre un fichier' })).toBeVisible();
+
+    const barBox = bar.element().getBoundingClientRect();
+    const send = screen.getByRole('button', { name: 'Envoyer' }).element().getBoundingClientRect();
+    const message = screen.getByRole('textbox', { name: 'Message' }).element();
+    expect(barBox.height).toBeLessThan(60);
+    expect(send.bottom).toBeLessThan(subjectField(screen).element().getBoundingClientRect().top);
+    // Room for a couple of lines of the message, above the bar.
+    expect(message.getBoundingClientRect().top).toBeLessThan(barBox.top - 44);
+  });
 });
