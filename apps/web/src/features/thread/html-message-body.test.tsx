@@ -50,9 +50,10 @@ async function shownMail(screen: AppScreen): Promise<{ frame: HTMLIFrameElement;
   if (!(frame instanceof HTMLIFrameElement)) {
     throw new Error('The mail is not in a frame');
   }
+  // The empty page already holds the line breaks of its markup: the mail is in once an element is.
   const written = () => {
     const page = frame.contentDocument;
-    return page?.location.pathname === MAIL_FRAME_PATH && page.body.childNodes.length > 0
+    return page?.location.pathname === MAIL_FRAME_PATH && page.body.childElementCount > 0
       ? page
       : undefined;
   };
