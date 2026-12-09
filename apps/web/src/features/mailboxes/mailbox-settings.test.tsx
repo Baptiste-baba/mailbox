@@ -18,9 +18,9 @@ describe('settings, mailboxes', () => {
       mailboxSection(screen).getByRole('listitem').filter({ hasText: name });
 
     await expect.element(row('Perso').getByText('alex.martin@example.com')).toBeVisible();
-    await expect.element(row('Perso').getByText('À jour')).toBeVisible();
+    await expect.element(row('Perso').getByText(/^À jour/)).toBeVisible();
     await expect.element(row('Travail').getByText('alex@studio.example')).toBeVisible();
-    await expect.element(row('Travail').getByText('Reconnexion nécessaire')).toBeVisible();
+    await expect.element(row('Travail').getByText(/^Reconnexion nécessaire/)).toBeVisible();
   });
 
   test('says when no mailbox is connected yet', async () => {
@@ -62,7 +62,17 @@ describe('settings, how the synchronisation of a mailbox goes', () => {
 
     const row = await rowWith({ state: 'upToDate', checkedAt: checkedAt.toISOString() });
 
-    await expect.element(row.getByText('À jour')).toHaveAttribute('title', 'Vérifiée à 14:32');
+    await expect.element(row.getByText('À jour · vérifiée à 14:32')).toBeVisible();
+  });
+
+  test('tells the day it was last read, when not today', async () => {
+    const checkedAt = new Date();
+    checkedAt.setDate(checkedAt.getDate() - 1);
+    checkedAt.setHours(18, 42);
+
+    const row = await rowWith({ state: 'upToDate', checkedAt: checkedAt.toISOString() });
+
+    await expect.element(row.getByText('À jour · vérifiée hier à 18:42')).toBeVisible();
   });
 
   test('tells the progress of a copy, in mails and on a bar', async () => {
@@ -70,7 +80,7 @@ describe('settings, how the synchronisation of a mailbox goes', () => {
 
     await expect.element(row.getByText('Copie en cours · 1\u202f234 sur 9\u202f761')).toBeVisible();
     await expect
-      .element(row.getByRole('meter', { name: 'Avancement de la copie' }))
+      .element(row.getByRole('progressbar', { name: 'Avancement de la copie' }))
       .toHaveAttribute('value', '1234');
   });
 
@@ -78,7 +88,7 @@ describe('settings, how the synchronisation of a mailbox goes', () => {
     const row = await rowWith({ state: 'copying', copiedCount: 0, totalCount: null });
 
     await expect.element(row.getByText('Copie en cours', { exact: true })).toBeVisible();
-    expect(row.getByRole('meter').query()).toBeNull();
+    expect(row.getByRole('progressbar').query()).toBeNull();
   });
 });
 
@@ -90,9 +100,12 @@ describe('settings, a mailbox not read for a while', () => {
       reason: 'providerUnavailable',
     });
 
-    await expect.element(row.getByText('Synchronisation interrompue')).toBeVisible();
     await expect
-      .element(row.getByText('Google ne répond pas depuis 25 min. MailBox réessaie chaque minute.'))
+      .element(
+        row.getByText(
+          'Synchronisation interrompue · Google ne répond pas depuis 25 min. MailBox réessaie chaque minute.',
+        ),
+      )
       .toBeVisible();
   });
 
@@ -107,8 +120,10 @@ describe('settings, a mailbox not read for a while', () => {
       .element(row.getByText(/Vérifie GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET/))
       .toBeVisible();
   });
+});
 
-  test('asks to reconnect a mailbox Google no longer lets in, whatever its synchronisation', async () => {
+describe('settings, a mailbox Google no longer lets in', () => {
+  test('asks to reconnect it, whatever its synchronisation', async () => {
     fakeApi({
       mailboxes: () => ({
         mailboxes: [
@@ -123,7 +138,14 @@ describe('settings, a mailbox not read for a while', () => {
     const { screen } = await renderApp('/settings');
     const row = mailboxSection(screen).getByRole('listitem');
 
-    await expect.element(row.getByText('Reconnexion nécessaire')).toBeVisible();
-    expect(row.getByText('Synchronisation interrompue').query()).toBeNull();
+    await expect
+      .element(
+        row.getByText('Reconnexion nécessaire · Google ne laisse plus MailBox lire cette boîte.'),
+      )
+      .toBeVisible();
+    await expect
+      .element(row.getByRole('button', { name: 'Reconnecter la boîte « Perso »' }))
+      .toBeVisible();
+    expect(row.getByText(/Synchronisation interrompue/).query()).toBeNull();
   });
 });

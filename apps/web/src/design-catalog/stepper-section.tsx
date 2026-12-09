@@ -1,4 +1,4 @@
-import { Meter, Stepper } from '@mailbox/ui';
+import { Meter, ProgressBar, Stepper } from '@mailbox/ui';
 import { CatalogSection, SampleName } from './catalog-section.tsx';
 
 const steps = ['Code', 'Compte', 'Application', 'Codes de secours'];
@@ -16,6 +16,11 @@ export function StepperSection() {
         <Meter label="Robustesse, excellente" value={4} max={4} valueText="excellente" />
       </div>
       <SampleName name="<Meter> · une mesure qui se remplit en vert" />
+      <div className="flex max-w-100 flex-col gap-3">
+        <ProgressBar label="Avancement, au début" value={1234} max={9761} />
+        <ProgressBar label="Avancement, presque fini" value={9000} max={9761} />
+      </div>
+      <SampleName name="<ProgressBar> · l’avancement d’une tâche, en bleu" />
     </CatalogSection>
   );
 }

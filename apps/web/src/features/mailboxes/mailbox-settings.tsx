@@ -1,5 +1,5 @@
 import type { MailboxSummary } from '@mailbox/shared';
-import { Button, Chip, ListCard, ListRow, Section, Swatch } from '@mailbox/ui';
+import { Button, ListCard, ListRow, Section, Swatch } from '@mailbox/ui';
 import { useQuery } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -7,7 +7,7 @@ import { mailProvidersQuery } from '../../api/mail-providers-query.ts';
 import { mailboxesQuery } from '../../api/mailboxes-query.ts';
 import { fr } from '../../i18n/fr.ts';
 import { AddMailboxDialog } from './add-mailbox-dialog.tsx';
-import { MailboxSyncBadge, MailboxSyncDetail } from './mailbox-sync-status.tsx';
+import { MailboxStatus } from './mailbox-status.tsx';
 import { ReconnectMailboxDialog } from './reconnect-mailbox-dialog.tsx';
 import { RemoveMailboxDialog } from './remove-mailbox-dialog.tsx';
 
@@ -90,20 +90,15 @@ interface MailboxRowProps {
 function MailboxRow({ mailbox, now, onReconnect, onRemove }: MailboxRowProps) {
   const trailing = (
     <>
-      {mailbox.status === 'reconnectRequired' ? (
-        <>
-          <Chip tone="warn">{fr.mailboxes.reconnectRequired}</Chip>
-          <Button
-            variant="text"
-            size="sm"
-            onClick={onReconnect}
-            aria-label={fr.mailboxes.reconnectMailbox(mailbox.name)}
-          >
-            {fr.common.reconnect}
-          </Button>
-        </>
-      ) : (
-        <MailboxSyncBadge sync={mailbox.sync} now={now} />
+      {mailbox.status === 'reconnectRequired' && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onReconnect}
+          aria-label={fr.mailboxes.reconnectMailbox(mailbox.name)}
+        >
+          {fr.common.reconnect}
+        </Button>
       )}
       <Button
         variant="text"
@@ -122,7 +117,7 @@ function MailboxRow({ mailbox, now, onReconnect, onRemove }: MailboxRowProps) {
       trailing={trailing}
     >
       <span className="truncate text-small text-ink-2">{mailbox.address}</span>
-      {mailbox.status === 'connected' && <MailboxSyncDetail sync={mailbox.sync} now={now} />}
+      <MailboxStatus mailbox={mailbox} now={now} />
     </ListRow>
   );
 }
