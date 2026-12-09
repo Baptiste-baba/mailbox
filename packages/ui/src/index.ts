@@ -23,6 +23,7 @@ export { NavItem } from './components/nav-item.tsx';
 export { NumberStepper } from './components/number-stepper.tsx';
 export { PaneCard, PaneMessage } from './components/pane-card.tsx';
 export { PasswordField } from './components/password-field.tsx';
+export { ProgressBar } from './components/progress-bar.tsx';
 export { QrCode } from './components/qr-code.tsx';
 export {
   type ColumnHandle,
