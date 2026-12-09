@@ -58,6 +58,11 @@ async function runFor(
   try {
     await work(mailboxId);
   } catch (error) {
+    // The queue ended the job, as the worker stops: it failed it, and the mailbox read fine.
+    if (job.signal.aborted) {
+      context.logger.info({ queue: job.name, jobId: job.id, mailboxId }, 'Mailbox job stopped');
+      throw error;
+    }
     // The access in use may be what failed: the next run asks the provider for a new one.
     forgetMailboxAccess(context, mailboxId);
     context.logger.error(

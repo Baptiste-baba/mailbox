@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createWorkerLogger } from '../../src/create-worker-logger.ts';
 import { createJobQueue } from '../../src/job-queue.ts';
 import { registerMailboxSyncJobs } from '../../src/sync/mailbox-sync-jobs.ts';
+import { ReadPace } from '../../src/sync/read-pace.ts';
 import { FakeProvider } from './fake-provider.ts';
 import {
   insertTestMailbox,
@@ -124,5 +125,28 @@ describe('a mailbox job that fails, in the background', { timeout: 40_000 }, () 
     };
     await expect.poll(failedJobOutput, { timeout: COPY_WAIT_MS }).toContain('insert into');
     expect(await failedJobOutput()).not.toContain(subject);
+  });
+});
+
+describe('a mailbox job the worker stops', { timeout: 40_000 }, () => {
+  // Regression: every restart of the worker was told as a failure to read the mailbox.
+  it('tells no failure of the mailbox', async () => {
+    const provider = new FakeProvider();
+    provider.mails = ['m2', 'm1'].map((id) => testMail(id));
+    const mailboxId = await insertTestMailbox(database);
+    const lines: string[] = [];
+    const logger = createWorkerLogger('info', { write: (line) => void lines.push(line) });
+    // One read a minute: the copy waits for its second mail when the worker stops.
+    const context = { ...testSyncContext(database, provider), logger, pace: new ReadPace(60_000) };
+    await registerMailboxSyncJobs(jobQueue, context);
+    await expect
+      .poll(async () => (await database.select().from(message)).length, { timeout: COPY_WAIT_MS })
+      .toBe(1);
+
+    await jobQueue.stop({ graceful: true, timeout: 500 });
+
+    const jobLine = () => lines.find((line) => line.includes('Mailbox job'));
+    await expect.poll(jobLine, { timeout: COPY_WAIT_MS }).toContain('Mailbox job stopped');
+    expect((await storedMailbox(database, mailboxId))?.syncFailingSince).toBeNull();
   });
 });

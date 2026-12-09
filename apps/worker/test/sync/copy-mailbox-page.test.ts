@@ -146,6 +146,23 @@ describe('copying a mailbox, when the copy is interrupted', () => {
   });
 });
 
+describe('copying a mailbox reconnected meanwhile', () => {
+  // Regression: the refusal of the old access undid a reconnection made meanwhile.
+  it('keeps a reconnection made while the old access was refused', async () => {
+    provider.accessWithdrawn = true;
+    const reconnected = 'the-token-of-the-reconnection';
+    provider.duringRenewal = async () => {
+      await database.update(mailbox).set({ refreshTokenEncrypted: reconnected });
+    };
+
+    expect(await copyPage()).toBe('done');
+
+    const stored = await storedMailbox(database, mailboxId);
+    expect(stored?.status).toBe('connected');
+    expect(stored?.refreshTokenEncrypted).toBe(reconnected);
+  });
+});
+
 describe('copying a mailbox that cannot be read', () => {
   it('marks as to reconnect a mailbox whose provider withdrew the access, and copies nothing', async () => {
     provider.accessWithdrawn = true;
