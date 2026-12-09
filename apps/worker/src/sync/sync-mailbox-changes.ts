@@ -51,6 +51,27 @@ async function applyChanges(
 }
 
 /**
+ * Remembers where the reading of changes stands. While the mailbox is copied, the copy tells how
+ * its reading goes: changes read fine a minute apart would otherwise forget the failure of a copy
+ * that does not go through.
+ */
+async function rememberChangesRead(
+  context: SyncContext,
+  stored: typeof mailbox.$inferSelect,
+  nextCursor: string,
+): Promise<void> {
+  const copied = stored.initialSyncCompletedAt !== null;
+  await context.database
+    .update(mailbox)
+    .set({ syncCursor: nextCursor, ...(copied ? syncSucceeded() : {}) })
+    .where(eq(mailbox.id, stored.id));
+  // The mails told their own changes; the mailbox tells it is read again after failing.
+  if (copied && stored.syncFailingSince !== null) {
+    await notifyMailboxChange(context.database, stored.id);
+  }
+}
+
+/**
  * Brings a mailbox in line with what changed at its provider since it was last read: new mails,
  * mails read or unread, archived, filed, deleted. Each changed mail is read again; where the
  * reading stands is remembered once all are stored, so that a run that fails is simply done again.
@@ -86,14 +107,7 @@ export async function syncMailboxChanges(
     return;
   }
   await applyChanges(context, access, mailboxId, changes, signal);
-  await context.database
-    .update(mailbox)
-    .set({ syncCursor: changes.nextCursor, ...syncSucceeded() })
-    .where(eq(mailbox.id, mailboxId));
-  // The mails told their own changes; the mailbox tells it is read again after failing.
-  if (stored.syncFailingSince !== null) {
-    await notifyMailboxChange(context.database, mailboxId);
-  }
+  await rememberChangesRead(context, stored, changes.nextCursor);
   const { changedMessageIds: changed, goneMessageIds: gone } = changes;
   if (changed.length + gone.length > 0) {
     context.logger.info(
