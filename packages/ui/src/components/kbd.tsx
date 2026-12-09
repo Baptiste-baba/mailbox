@@ -13,13 +13,16 @@ interface KbdProps extends ComponentProps<'kbd'> {
   surface?: KbdSurface;
 }
 
-/** A keyboard shortcut, such as ⌘K, shown next to the action it triggers. */
+/**
+ * A keyboard shortcut, such as ⌘K, shown next to the action it triggers. Hidden on a touch screen,
+ * where nothing would press it.
+ */
 export function Kbd({ surface = 'plain', className, ...props }: KbdProps) {
   return (
     <kbd
       className={joinClassNames(
         // Geist like the text around it: the browser would otherwise draw a key in monospace.
-        'inline-block min-w-4.5 rounded-sm border px-1.5 text-center font-sans text-micro leading-4 font-medium',
+        'inline-block min-w-4.5 rounded-sm border px-1.5 text-center font-sans text-micro leading-4 font-medium touch:hidden',
         surfaceClassNames[surface],
         className,
       )}

@@ -74,7 +74,7 @@ export function NumberStepper(props: NumberStepperProps) {
         onFocus={(event) => event.target.select()}
         onBlur={entry.confirm}
         onKeyDown={entry.onKeyDown}
-        className="h-8 w-10 rounded-sm bg-field text-center text-base text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-ring"
+        className="h-8 w-10 touch:size-11 rounded-sm bg-field text-center text-base text-ink tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-ring"
       />
       <IconButton
         label={increaseLabel}

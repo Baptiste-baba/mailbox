@@ -43,7 +43,8 @@ export function SearchField({
         type="search"
         enterKeyHint={enterKeyHint}
         // The browser's own clear button cannot follow the design: Escape clears the field instead.
-        className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-2 disabled:cursor-not-allowed touch:text-body [&::-webkit-search-cancel-button]:appearance-none"
+        // As tall as the well, so that a finger anywhere on it reaches the field.
+        className="min-w-0 flex-1 self-stretch bg-transparent text-base text-ink outline-none placeholder:text-ink-2 disabled:cursor-not-allowed touch:text-body [&::-webkit-search-cancel-button]:appearance-none"
         {...inputProps}
       />
       {trailing}

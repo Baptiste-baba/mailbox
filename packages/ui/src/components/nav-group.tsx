@@ -27,7 +27,8 @@ export function NavGroup({ title, action, children, className }: NavGroupProps) 
       )}
     >
       {title !== undefined && (
-        <div className="flex items-center gap-1.5 px-3 pt-5.5 pb-2 compact:pt-6 @max-rail:sr-only">
+        // On a touch screen, the room above and below the title is the reach of its action.
+        <div className="flex items-center gap-1.5 px-3 pt-5.5 pb-2 compact:pt-6 touch:pt-6 @max-rail:sr-only">
           <h2 className="text-caption leading-none font-medium text-ink-2 compact:text-small">
             {title}
           </h2>
@@ -39,13 +40,17 @@ export function NavGroup({ title, action, children, className }: NavGroupProps) 
   );
 }
 
-/** The action of a navigation group heading, such as "Gérer". Its type defaults to `button`. */
+/**
+ * The action of a navigation group heading, such as "Gérer". Its type defaults to `button`. On a
+ * touch screen it reaches over the whole height of the heading, for a 44 px target.
+ */
 export function NavGroupAction({ type = 'button', ...props }: ComponentProps<'button'>) {
   return (
     <button
       type={type}
       className={joinClassNames(
-        'ml-auto text-caption leading-none font-medium text-link available:hover:underline compact:text-small @max-rail:hidden',
+        'relative ml-auto text-caption leading-none font-medium text-link available:hover:underline compact:text-small @max-rail:hidden',
+        'touch:after:absolute touch:after:-inset-x-2 touch:after:-top-6 touch:after:-bottom-2',
         pressableClassNames,
       )}
       {...props}

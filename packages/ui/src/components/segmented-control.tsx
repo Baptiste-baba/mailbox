@@ -8,7 +8,8 @@ interface SegmentedControlOption<Value extends string> {
 
 type SegmentedControlVariant = 'tabs' | 'pill';
 
-// `pill` floats over a list as a bubble, the chosen option filled in blue.
+// `pill` floats over a list as a bubble, the chosen option filled in blue. On a touch screen, each
+// option reaches the edges of the bubble, for a 44 px target.
 const variantClassNames: Record<SegmentedControlVariant, { group: string; option: string }> = {
   tabs: {
     group: 'flex border-b border-line',
@@ -18,7 +19,7 @@ const variantClassNames: Record<SegmentedControlVariant, { group: string; option
   pill: {
     group: 'inline-flex gap-0.5 rounded-full border border-line bg-surface p-1 shadow-bubble',
     option:
-      'grid h-8.5 place-items-center rounded-full px-3.5 text-small leading-none font-medium text-ink-2 has-checked:bg-primary has-checked:text-on-primary not-has-checked:hover:text-ink',
+      'relative grid h-8.5 place-items-center rounded-full px-3.5 text-small leading-none font-medium text-ink-2 touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-1.25 has-checked:bg-primary has-checked:text-on-primary not-has-checked:hover:text-ink',
   },
 };
 

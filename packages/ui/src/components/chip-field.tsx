@@ -178,7 +178,9 @@ function ValueChip({ value, invalidLabel, removeLabel, onRemove }: ValueChipProp
         aria-label={removeLabel}
         title={removeLabel}
         onClick={onRemove}
-        className="grid size-6 flex-none place-items-center rounded-full hover:bg-surface"
+        // On a touch screen it reaches over the end of its chip and above and below it, never
+        // past it: a finger aiming after the chip lands in the field.
+        className="relative grid size-6 flex-none place-items-center rounded-full hover:bg-surface touch:after:absolute touch:after:-inset-y-2.5 touch:after:right-0 touch:after:-left-5"
       >
         <XIcon className="icon-14" />
       </button>
