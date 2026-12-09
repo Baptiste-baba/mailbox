@@ -40,6 +40,17 @@ const contract: Thread = {
   ],
 };
 
+/** Alex's answer to the final version. */
+const reply: Message = {
+  ...finalVersion,
+  id: 'message-3',
+  from: { name: 'Alex', address: own },
+  to: [nadia],
+  sentAt: '2026-11-08T08:00:00.000Z',
+  bodyText: 'Merci, je signe demain.',
+  attachments: [],
+};
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -106,6 +117,27 @@ describe('thread pane, a conversation', () => {
 
     await expect.poll(() => toggle.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(toggle);
+  });
+});
+
+describe('thread pane, a conversation that changes while it is read', () => {
+  // Regression: a reply that came while the conversation was open showed folded.
+  test('opens a reply that comes in', async () => {
+    let thread = contract;
+    fakeApi({
+      threadPages: () => ({ threads: [testThread('thread-a', false)], nextCursor: null }),
+      thread: () => thread,
+    });
+    const { screen, queryClient } = await renderApp('/inbox/thread-a');
+    await expect.element(screen.getByText('Voici la version finale.')).toBeVisible();
+
+    thread = { ...contract, messages: [...contract.messages, reply] };
+    await queryClient.invalidateQueries();
+
+    await expect.element(screen.getByText('Merci, je signe demain.')).toBeVisible();
+    await expect
+      .poll(() => screen.getByRole('button', { expanded: true }).elements().length)
+      .toBe(2);
   });
 });
 

@@ -26,9 +26,19 @@ export function Conversation({ thread, mailbox }: ConversationProps) {
   );
 }
 
-/** The messages, each set apart by a line: only the latest is open at first. */
+/**
+ * The messages, each set apart by a line: only the latest is open at first, and a message that
+ * comes while the thread is read opens as the new latest.
+ */
 function MessageList({ thread, ownAddress }: { thread: Thread; ownAddress: string | undefined }) {
-  const [openIds, setOpenIds] = useState(() => new Set([thread.messages.at(-1)?.id]));
+  const latestId = thread.messages.at(-1)?.id;
+  const [openIds, setOpenIds] = useState(() => new Set([latestId]));
+  // Set while rendering, as React advises for state that follows a prop: no folded frame shows.
+  const [openedLatestId, setOpenedLatestId] = useState(latestId);
+  if (latestId !== openedLatestId) {
+    setOpenedLatestId(latestId);
+    setOpenIds((previous) => new Set(previous).add(latestId));
+  }
   const toggle = (messageId: string) =>
     setOpenIds((previous) => {
       const next = new Set(previous);
