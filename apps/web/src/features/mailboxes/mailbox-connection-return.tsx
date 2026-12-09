@@ -1,12 +1,8 @@
-import { Button } from '@mailbox/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Navigate, useNavigate } from '@tanstack/react-router';
+import { Navigate } from '@tanstack/react-router';
 import { fr } from '../../i18n/fr.ts';
-import {
-  type ConnectionFailureMessage,
-  connectionFailureMessage,
-  providerRefusalMessage,
-} from './connection-failure-message.ts';
+import { ConnectionFailure } from './connection-failure.tsx';
+import { connectionFailureMessage, providerRefusalMessage } from './connection-failure-message.ts';
 import { mailboxConnectionQuery } from './mailbox-connection-query.ts';
 
 interface MailboxConnectionReturnProps {
@@ -49,27 +45,6 @@ function ConnectionCompletion({ state, code }: { state: string; code: string }) 
       <p role="status" className="text-ink-2">
         {fr.mailboxes.connecting}
       </p>
-    </main>
-  );
-}
-
-function ConnectionFailure({ failure }: { failure: ConnectionFailureMessage }) {
-  const navigate = useNavigate();
-  return (
-    <main className="grid h-full place-items-center bg-page p-6">
-      <div className="flex max-w-md flex-col items-center gap-3 text-center">
-        <p role="alert" className="text-ink">
-          {failure.message}
-        </p>
-        {failure.providerDetail !== undefined && (
-          <p className="text-small text-ink-2">
-            {fr.mailboxes.providerDetail(failure.providerDetail)}
-          </p>
-        )}
-        <Button variant="secondary" onClick={() => navigate({ to: '/settings' })} className="mt-2">
-          {fr.mailboxes.backToSettings}
-        </Button>
-      </div>
     </main>
   );
 }

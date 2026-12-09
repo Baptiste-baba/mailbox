@@ -40,6 +40,7 @@ export const mailboxes = {
   continueAtGoogle: 'Continuer chez Google',
   confirmIdentityToConnect: 'Pour connecter une boîte, confirme d’abord que c’est toi.',
   connecting: 'Connexion de la boîte…',
+  connectionFailed: 'La connexion n’a pas abouti',
   backToSettings: 'Retour aux réglages',
   refusedByUser: 'Tu n’as pas autorisé MailBox à lire cette boîte. Rien n’a été modifié.',
   providerUnavailable: 'Google ne répond pas pour le moment. Réessaie dans quelques minutes.',
