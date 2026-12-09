@@ -1,5 +1,6 @@
 import { MAIL_FRAME_PATH, MAIL_FRAME_POLICY, type Thread } from '@mailbox/shared';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { apiError, fakeApi, testThread } from '../../testing/fake-api.ts';
 import { REMOTE_IMAGE_URL, serveRemoteImages } from '../../testing/remote-images.ts';
 import { type AppScreen, renderApp } from '../../testing/render-app.tsx';
@@ -32,10 +33,13 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'mailRan');
 });
 
-/** Opens the thread whose message has the given HTML body. */
+/** Opens the thread whose message has the given HTML body, the first of a list of two. */
 function openMailWith(html: string) {
   fakeApi({
-    threadPages: () => ({ threads: [testThread('thread-a', false)], nextCursor: null }),
+    threadPages: () => ({
+      threads: [testThread('thread-a', false), testThread('thread-b', false)],
+      nextCursor: null,
+    }),
     thread: () => threadWith(),
     messageBody: () => ({ html }),
   });
@@ -135,6 +139,30 @@ describe('the frame of a mail', () => {
     const { frame } = await shownMail(screen);
 
     await expect.poll(() => frame.clientHeight).toBeGreaterThanOrEqual(1500);
+  });
+});
+
+describe('a key pressed once the mail is clicked', () => {
+  // Regression: the frame kept the keys pressed in it, and the shortcuts of the app did nothing.
+  test('reaches the shortcuts of the app', async () => {
+    const { screen, router } = await openMailWith('<p>Bonjour</p>');
+    const { frame } = await shownMail(screen);
+    frame.contentWindow?.focus();
+
+    await userEvent.keyboard('j');
+
+    await expect.poll(() => router.state.location.pathname).toBe('/inbox/thread-b');
+  });
+
+  test('stays in a field of the mail', async () => {
+    const { screen, router } = await openMailWith('<p>Votre avis</p><input>');
+    const field = (await shownMail(screen)).page.querySelector('input');
+    field?.focus();
+
+    await userEvent.keyboard('j');
+
+    expect(field?.value).toBe('j');
+    expect(router.state.location.pathname).toBe('/inbox/thread-a');
   });
 });
 
