@@ -102,6 +102,17 @@ As such a client serves one Google account, an installation connects the mailbox
 account for now. With a Google Workspace account, the administrator of the domain may have to allow
 the app first.
 
+### AI summaries (optional)
+
+Opening a mail can show a summary of it. MailBox works without: leave `ANTHROPIC_API_KEY` empty and
+no summary is written, everything else stays as it is.
+1. In the [Claude Console](https://platform.claude.com), create an API key.
+2. Set it as `ANTHROPIC_API_KEY` in `.env`, then apply with `docker compose up -d`.
+
+Summaries are billed to the organization of the key, from its credit: add credit and, if you want
+a ceiling, set a spending limit in the Console, where the spending is also shown. Only the text of
+the mails you open is sent to Anthropic's API, never the mailbox as a whole.
+
 ### Lost access
 
 Without the password, or without both the authenticator app and the recovery codes, reset the
@@ -144,6 +155,7 @@ sets them from `.env`; the table below matters to run a service on its own.
 | `WEB_DIRECTORY`        | api         | no       |             | Built web app (`apps/web/dist`) to serve; unset, API only      |
 | `GOOGLE_CLIENT_ID`     | api, worker | no       |             | OAuth client of this installation at Google, to connect Gmail  |
 | `GOOGLE_CLIENT_SECRET` | api, worker | no       |             | Secret of that client; set both, or neither                    |
+| `ANTHROPIC_API_KEY`    | api         | no       |             | Claude Console API key, to write summaries; unset, no summary  |
 | `BACKUP_DIRECTORY`     | worker      | yes      |             | Folder receiving the nightly database backups                  |
 | `WORKER_HEALTH_PORT`   | worker      | no       | `3001`      | Port of the worker health check, bound to loopback only        |
 | `TRUSTED_PROXIES`      | api         | no       |             | Proxies whose `X-Forwarded-For` names the device (see below)   |
@@ -228,7 +240,7 @@ live in `.env.development` and `.env.test`; they only hold local values.
 To connect Gmail in development, follow "Connecting Gmail" with
 `http://localhost:5173/mailbox-connection` as the redirect address, and write `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` to `.env.development.local` at the root of the repository: Git ignores that
-file, and the api and the worker read it on top of `.env.development`.
+file, and the api and the worker read it on top of `.env.development`. `ANTHROPIC_API_KEY` goes in the same file.
 
 `http://localhost:5173/design.html` shows every design token and interface component in both
 themes. It exists in development only.
