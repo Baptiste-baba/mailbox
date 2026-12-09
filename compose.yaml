@@ -67,6 +67,7 @@ services:
       MAILBOX_URL: ${MAILBOX_URL:?Set MAILBOX_URL in .env}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # The port below only listens on this machine: whatever reaches the api is a local HTTPS endpoint,
       # through Docker's gateway. Its X-Forwarded-For tells which device signs in.

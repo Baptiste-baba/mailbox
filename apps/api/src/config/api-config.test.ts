@@ -62,6 +62,7 @@ describe('parseApiConfig', () => {
       logLevel: 'info',
       trustedProxies: [],
       google: undefined,
+      anthropicApiKey: undefined,
     });
   });
 
@@ -126,6 +127,21 @@ describe('parseApiConfig, Google', () => {
 
     expect(result.success).toBe(true);
     expect(result.data?.google).toBeUndefined();
+  });
+});
+
+describe('parseApiConfig, Anthropic', () => {
+  it('reads the key of the instance at Anthropic', () => {
+    const result = parseApiConfig({ ...required, ANTHROPIC_API_KEY: 'sk-ant-key' });
+
+    expect(result.data?.anthropicApiKey).toBe('sk-ant-key');
+  });
+
+  it('takes a key left empty as unset: the AI is then not configured', () => {
+    const result = parseApiConfig({ ...required, ANTHROPIC_API_KEY: '' });
+
+    expect(result.success).toBe(true);
+    expect(result.data?.anthropicApiKey).toBeUndefined();
   });
 });
 

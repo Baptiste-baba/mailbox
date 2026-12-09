@@ -11,6 +11,7 @@ import { HealthModule } from './health/health.module.ts';
 import { createHttpLoggerOptions } from './logging/logger-options.ts';
 import { createMailboxesModule } from './mailboxes/mailboxes.module.ts';
 import { MessagesModule } from './messages/messages.module.ts';
+import { createSummariesModule } from './summaries/summaries.module.ts';
 import { ThreadsModule } from './threads/threads.module.ts';
 
 @Module({})
@@ -26,6 +27,7 @@ export function createAppModule(config: ApiConfig): DynamicModule {
       createAuthModule(config.secretKey, config.appUrl),
       createMailboxesModule(config),
       ThreadsModule,
+      createSummariesModule(config),
       MessagesModule,
       createEventsModule(config.databaseUrl),
     ],

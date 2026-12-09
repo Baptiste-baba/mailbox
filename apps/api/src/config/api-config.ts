@@ -7,6 +7,7 @@ import {
   HALF_GOOGLE_CLIENT_ISSUE,
   isWholeGoogleClient,
   logLevelSchema,
+  optionalTextSchema,
   portSchema,
   secretKeySchema,
 } from '@mailbox/config';
@@ -36,6 +37,8 @@ const apiEnvironmentSchema = z
     TRUSTED_PROXIES: trustedProxiesSchema.optional(),
     // Unset, no Gmail mailbox can be connected: the rest of the app works without them.
     ...googleClientVariables,
+    // Unset, no summary is written: the rest of the app works without the AI.
+    ANTHROPIC_API_KEY: optionalTextSchema,
   })
   .refine(isWholeGoogleClient, HALF_GOOGLE_CLIENT_ISSUE)
   .transform((environment) => ({
@@ -48,6 +51,7 @@ const apiEnvironmentSchema = z
     logLevel: environment.LOG_LEVEL,
     trustedProxies: environment.TRUSTED_PROXIES ?? [],
     google: googleClientOf(environment),
+    anthropicApiKey: environment.ANTHROPIC_API_KEY,
   }));
 
 export type ApiConfig = z.output<typeof apiEnvironmentSchema>;
