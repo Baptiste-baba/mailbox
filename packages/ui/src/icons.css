@@ -21,3 +21,10 @@
   height: 18px;
   stroke-width: 1.75;
 }
+
+@utility icon-24 {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.75;
+}
