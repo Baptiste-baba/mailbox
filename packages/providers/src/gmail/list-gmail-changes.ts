@@ -17,6 +17,25 @@ const gmailHistorySchema = z.object({
   historyId: z.string().regex(/^\d{1,20}$/),
 });
 
+type GmailHistoryPage = z.output<typeof gmailHistorySchema>;
+
+/**
+ * A page of the history since a point, the first that holds records or ends it: Gmail may give a
+ * page without any that still announces more.
+ */
+async function readHistoryPage(
+  accessToken: string,
+  cursor: string,
+): Promise<GmailHistoryPage | null> {
+  const query = new URLSearchParams({ startHistoryId: cursor, maxResults: String(PAGE_SIZE) });
+  let page = await askGmailIfThere(accessToken, `/history?${query}`, gmailHistorySchema);
+  while (page !== null && (page.history ?? []).length === 0 && page.nextPageToken !== undefined) {
+    query.set('pageToken', page.nextPageToken);
+    page = await askGmailIfThere(accessToken, `/history?${query}`, gmailHistorySchema);
+  }
+  return page;
+}
+
 /**
  * What changed in a Gmail mailbox since a point of its history, a page of records at a time: the
  * messages to read again, and those the mirror no longer holds. Null when Gmail no longer keeps
@@ -27,8 +46,7 @@ export async function listGmailChanges(
   accessToken: string,
   cursor: string,
 ): Promise<ProviderChanges | null> {
-  const query = new URLSearchParams({ startHistoryId: cursor, maxResults: String(PAGE_SIZE) });
-  const page = await askGmailIfThere(accessToken, `/history?${query}`, gmailHistorySchema);
+  const page = await readHistoryPage(accessToken, cursor);
   if (page === null) {
     return null;
   }
