@@ -16,6 +16,7 @@ export { FieldLine } from './components/field-line.tsx';
 export { FileChip } from './components/file-chip.tsx';
 export { IconButton } from './components/icon-button.tsx';
 export { Kbd } from './components/kbd.tsx';
+export { ListCard, ListRow } from './components/list-card.tsx';
 export { Meter } from './components/meter.tsx';
 export { NavGroup, NavGroupAction } from './components/nav-group.tsx';
 export { NavItem } from './components/nav-item.tsx';
@@ -32,6 +33,7 @@ export {
 } from './components/resizable-columns.tsx';
 export { RowLink } from './components/row-link.tsx';
 export { SearchField } from './components/search-field.tsx';
+export { Section } from './components/section.tsx';
 export { SegmentedControl } from './components/segmented-control.tsx';
 export { Select } from './components/select.tsx';
 export { Skeleton } from './components/skeleton.tsx';

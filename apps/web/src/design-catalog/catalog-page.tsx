@@ -6,6 +6,7 @@ import { DialogSection } from './dialog-section.tsx';
 import { FormSection } from './form-section.tsx';
 import { IconButtonSection } from './icon-button-section.tsx';
 import { KbdSection } from './kbd-section.tsx';
+import { ListSection } from './list-section.tsx';
 import { NavigationSection } from './navigation-section.tsx';
 import { RadiusSection } from './radius-section.tsx';
 import { SearchFieldSection } from './search-field-section.tsx';
@@ -49,6 +50,7 @@ export function CatalogPage() {
             <StepperSection />
             <NavigationSection />
             <SurfacesSection />
+            <ListSection />
             <DialogSection />
           </CatalogPart>
         </section>
