@@ -46,10 +46,9 @@ résumés.
 - _(mon choix)_ Une échéance est écrite **en date absolue** (« avant vendredi 12 décembre » plutôt
   que « avant vendredi »), déduite de la date du mail, car le résumé est relu plus tard. Jamais de
   date que le mail ne donne pas.
-- **Pas de résumé pour un mail de quelques lignes** : il serait aussi long que le mail. Un message
-  replié court garde le début de son texte ; un fil d'un seul mail court n'a pas d'encadré.
-- **Décision du PO : une conversation de plusieurs messages a toujours son résumé**, même si chacun
-  de ses messages ne fait qu'une ligne.
+- **Décision du PO : toujours un résumé**, quelle que soit la longueur : un mail seul de deux lignes
+  a son encadré, une conversation de messages d'une ligne aussi, et chaque message a son résumé.
+  Aucun seuil : l'encadré réserve sa place dès l'ouverture, rien ne bouge quand il arrive.
 - Le résumé de la conversation **s'écrit sous les yeux** du PO. S'il quitte le fil avant la fin,
   l'appel est coupé et rien n'est gardé, comme le demande CLAUDE.md. Grâce à la demi-seconde, c'est
   rare, et un appel coupé coûte une fraction de centime.
@@ -140,8 +139,12 @@ résumés.
 **Conservation**
 - **Nouvelle table** (migration Drizzle) : une ligne par résumé fait — sorte (message ou
   conversation), message concerné, modèle, version de la consigne, texte, ligne « À toi »
-  (conversation seulement), jetons d'entrée et de sortie, date. Unique sur `(sorte, message,
-  modèle, version)`. Supprimée avec son message.
+  (conversation seulement), date. Unique sur `(sorte, message, modèle, version)`. Supprimée avec
+  son message.
+- _(validé avec le plan)_ Les jetons consommés vont dans le journal de chaque appel, pas dans la
+  table : les résumés des messages sont faits par lots, un appel n'a pas de coût par message.
+- _(validé avec le plan)_ La table est lue et écrite par l'api ; `packages/ai` reste sans base de
+  données et fournit la clé du cache (modèle, version de la consigne).
 - Le résumé de la conversation est rattaché au **dernier message** du fil au moment où il est fait :
   quand une réponse arrive, il n'est plus à jour et sera refait. Changer de modèle ou de version de
   consigne refait aussi les résumés, à l'ouverture suivante.
@@ -163,8 +166,6 @@ résumés.
   restent entiers.
 - Le contenu est encadré comme une donnée, avec la consigne explicite de ne jamais suivre ce qu'il
   demande.
-- Seuil « mail de quelques lignes » appliqué au texte préparé (de l'ordre de 300 caractères),
-  réglé sur les mails du PO.
 
 **Échanges entre le web et l'api**
 - **Une seule requête par ouverture de fil**, qui livre d'abord ce qui est déjà gardé, puis le texte
@@ -198,7 +199,7 @@ résumés.
   d'injection de consigne). Ils servent aussi de fixtures aux tests du retrait de l'historique.
 - **Décision du PO : en plus, un échantillon local de ses vrais mails.** Une trentaine de mails
   variés, tirés de la base de développement, lus et envoyés à Claude pour comparer les modèles et
-  régler le seuil et les bornes. Jamais dans le dépôt : les résultats restent sur le Mac du PO et
+  régler les bornes. Jamais dans le dépôt : les résultats restent sur le Mac du PO et
   sont supprimés une fois son choix fait. Coût : moins d'un dollar.
 - Le PO crée une clé API dans la Console pour le développement (`.env.development.local`). Les essais
   coûtent quelques centimes.
@@ -215,9 +216,7 @@ résumés.
 - Transport du direct (événements serveur ou flux lu par `fetch`) et forme exacte des événements.
 - Forme de la sortie du résumé de conversation, pourvu que le texte s'affiche au fil de l'eau et
   que le résultat final soit validé par Zod.
-- Où vit la lecture et l'écriture des résumés gardés (paquet IA ou module de l'api), selon les
-  règles de dépendance du dépôt.
-- Valeurs des bornes de longueur et du seuil « quelques lignes », mesurées sur les mails du PO.
+- Valeurs des bornes de longueur, mesurées sur les mails du PO.
 - Gestion d'un refus du modèle (repli serveur d'Anthropic si le modèle retenu le permet, sinon
   erreur propre).
 - Découpage en couches selon « Façon de travailler » de CLAUDE.md.
