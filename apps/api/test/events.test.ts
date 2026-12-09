@@ -44,7 +44,10 @@ describe('GET /api/events', () => {
     expect(await stream.next()).toEqual({ type: 'mailboxChanged', mailboxId });
   });
 
-  it('tells a burst of changes of a mailbox twice: at its start, and at its end', async () => {
+  // Regression: a mailbox being copied made the app read its lists again every second.
+  it('tells a burst of changes of a mailbox twice: at its start, and five seconds later', {
+    timeout: 10_000,
+  }, async () => {
     const mailboxId = randomUUID();
     stream = await openEventStream(`${api.url}/api/events`, cookie);
 
@@ -52,10 +55,8 @@ describe('GET /api/events', () => {
       await notify(mailboxId);
     }
 
-    expect(await stream.within(1500)).toEqual([
-      { type: 'mailboxChanged', mailboxId },
-      { type: 'mailboxChanged', mailboxId },
-    ]);
+    expect(await stream.within(1500)).toEqual([{ type: 'mailboxChanged', mailboxId }]);
+    expect(await stream.within(4000)).toEqual([{ type: 'mailboxChanged', mailboxId }]);
   });
 
   it('tells the app to read everything again after listening was interrupted', async () => {

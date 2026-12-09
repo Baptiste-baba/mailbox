@@ -78,6 +78,24 @@ describe('following the server, without reading more than needed', () => {
     await expect.poll(() => requestsTo(fetchMock, '/api/threads?')).toBe(before + 1);
   });
 
+  // Regression: the open thread was read again whatever mailbox changed, a large one too.
+  test('leaves alone the open thread of another mailbox', async () => {
+    const fetchMock = fakeApi({
+      threadPages: () => ({ threads: [testThread('thread-a', false)], nextCursor: null }),
+      thread: () => mailOfOneMessage,
+      messageBody: () => ({ html: '<p>Bonjour</p>' }),
+    });
+    await renderApp('/inbox/thread-a');
+    await expect.poll(() => requestsTo(fetchMock, '/threads/thread-a')).toBe(1);
+    const mailboxReads = requestsTo(fetchMock, '/api/mailboxes');
+
+    serverEvents().tell({ type: 'mailboxChanged', mailboxId: crypto.randomUUID() });
+    serverEvents().tell({ type: 'mailboxChanged', mailboxId: personal });
+
+    await expect.poll(() => requestsTo(fetchMock, '/api/mailboxes')).toBe(mailboxReads + 2);
+    await expect.poll(() => requestsTo(fetchMock, '/threads/thread-a')).toBe(2);
+  });
+
   test('downloads the body of a mail once, even when told to read everything again', async () => {
     const fetchMock = fakeApi({
       threadPages: () => ({ threads: [testThread('thread-a', false)], nextCursor: null }),

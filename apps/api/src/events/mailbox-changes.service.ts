@@ -19,10 +19,11 @@ import {
 export const EVENTS_DATABASE_URL = Symbol('EVENTS_DATABASE_URL');
 
 /**
- * A mailbox being copied changes about once a second: the app is told at most this often per
- * mailbox, the first change at once, the last one of a burst never lost.
+ * A mailbox being copied changes about once a second, for hours: the app is told at most this
+ * often per mailbox, the first change at once, the last one of a burst never lost. A new mail
+ * shows a few seconds later at worst, when it is looked for once a minute.
  */
-const COALESCING_MS = 1000;
+const COALESCING_MS = 5000;
 const FIRST_RETRY_DELAY_MS = 1000;
 /** Proxies such as `tailscale serve` may close a connection silent for a minute. */
 const HEARTBEAT_MS = 30_000;
