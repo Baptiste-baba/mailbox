@@ -177,4 +177,24 @@ describe('reading what changed, after runs that failed', () => {
     expect(stored).toMatchObject({ syncFailingSince: null, syncFailureReason: null });
     expect(stored?.lastSyncedAt?.getTime()).toBeGreaterThan(Date.now() - 60_000);
   });
+
+  // Regression: a copy failing on every page was told as going on, never as interrupted: reading
+  // the changes, which went through a minute apart, forgot the failure of the copy each time.
+  it('keeps the failure of a copy that does not go through', async () => {
+    const failingSince = new Date('2026-11-20T09:01:00.000Z');
+    await database.update(mailbox).set({
+      initialSyncCompletedAt: null,
+      syncFailingSince: failingSince,
+      syncFailureReason: 'provider_unavailable',
+    });
+    provider.receive(testMail('m3'));
+
+    await syncChanges();
+
+    expect(await storedMailbox(database, mailboxId)).toMatchObject({
+      syncFailingSince: failingSince,
+      syncFailureReason: 'provider_unavailable',
+    });
+    expect(await storedMail('m3')).toBeDefined();
+  });
 });
