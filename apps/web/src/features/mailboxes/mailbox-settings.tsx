@@ -34,12 +34,11 @@ export function MailboxSettings() {
         </Button>
       }
     >
-      {gmailConfigured === false && (
-        <p className="rounded-md bg-field px-4 py-3 text-small text-ink">
-          {fr.mailboxes.notConfigured}
-        </p>
-      )}
-      <MailboxList onReconnect={setReconnecting} onRemove={setRemoving} />
+      <MailboxList
+        gmailConfigured={gmailConfigured}
+        onReconnect={setReconnecting}
+        onRemove={setRemoving}
+      />
       <AddMailboxDialog open={adding} onClose={() => setAdding(false)} />
       <ReconnectMailboxDialog mailbox={reconnecting} onClose={() => setReconnecting(undefined)} />
       <RemoveMailboxDialog mailbox={removing} onClose={() => setRemoving(undefined)} />
@@ -48,35 +47,49 @@ export function MailboxSettings() {
 }
 
 interface MailboxListProps {
+  /** Whether the server can connect Gmail mailboxes; unknown until it told. */
+  gmailConfigured: boolean | undefined;
   onReconnect: (mailbox: MailboxSummary) => void;
   onRemove: (mailbox: MailboxSummary) => void;
 }
 
-/** The mailboxes, in the order they were connected, or why there is none to show. */
-function MailboxList({ onReconnect, onRemove }: MailboxListProps) {
+/**
+ * The mailboxes, in the order they were connected, or why there is none to show. On a server that
+ * cannot connect Gmail, it says why no mailbox can be added: in place of an empty list, or above
+ * the mailboxes connected before.
+ */
+function MailboxList({ gmailConfigured, onReconnect, onRemove }: MailboxListProps) {
   const mailboxes = useQuery(mailboxesQuery);
+  const notConfigured = gmailConfigured === false;
   const now = new Date();
   return (
-    <ListCard
-      items={mailboxes.data?.mailboxes}
-      error={
-        mailboxes.isError
-          ? {
-              message: fr.common.mailboxesError,
-              action: { label: fr.common.retry, onClick: () => mailboxes.refetch() },
-            }
-          : undefined
-      }
-      emptyMessage={fr.mailboxes.none}
-      renderRow={(mailbox) => (
-        <MailboxRow
-          mailbox={mailbox}
-          now={now}
-          onReconnect={() => onReconnect(mailbox)}
-          onRemove={() => onRemove(mailbox)}
-        />
+    <>
+      {notConfigured && (mailboxes.data?.mailboxes.length ?? 0) > 0 && (
+        <p className="rounded-md bg-field px-4 py-3 text-small text-ink">
+          {fr.mailboxes.notConfigured}
+        </p>
       )}
-    />
+      <ListCard
+        items={mailboxes.data?.mailboxes}
+        error={
+          mailboxes.isError
+            ? {
+                message: fr.common.mailboxesError,
+                action: { label: fr.common.retry, onClick: () => mailboxes.refetch() },
+              }
+            : undefined
+        }
+        emptyMessage={notConfigured ? fr.mailboxes.notConfigured : fr.mailboxes.none}
+        renderRow={(mailbox) => (
+          <MailboxRow
+            mailbox={mailbox}
+            now={now}
+            onReconnect={() => onReconnect(mailbox)}
+            onRemove={() => onRemove(mailbox)}
+          />
+        )}
+      />
+    </>
   );
 }
 

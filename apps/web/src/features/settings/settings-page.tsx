@@ -1,4 +1,4 @@
-import { StateMessage } from '@mailbox/ui';
+import { Section, StateMessage } from '@mailbox/ui';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { useId } from 'react';
 import { fr } from '../../i18n/fr.ts';
@@ -19,9 +19,9 @@ export function SettingsPage() {
               {fr.settings.security}
             </h2>
             <PasskeySettings />
-            <div className="border-t border-line pt-6">
+            <Section title={fr.settings.devices} level={3} description={fr.settings.devicesIntro}>
               <SessionActions />
-            </div>
+            </Section>
           </section>
         </div>
       </div>
