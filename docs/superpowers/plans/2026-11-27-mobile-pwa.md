@@ -109,6 +109,18 @@ La conception dit « le code du cadre téléphone n'est chargé que s'il sert »
 - [ ] Tests : `Kbd` masqué en `pointer: coarse` (émulation Chromium) ; aucune cible < 44 px au doigt sur liste, menu, mail, rédaction, réglages (mesure des `getBoundingClientRect` des contrôles).
 - [ ] Vérification sur vrai téléphone : encoche, barre d'accueil, barre d'état en clair et sombre, rotation.
 
+### M7b · Nouveau mail en paysage
+
+Ajoutée après M7 (décision du PO) : en paysage, la barre de mise en forme dépliée tenait sur deux lignes
+et cachait le message.
+
+**Fichiers :** `apps/web/src/features/compose/compose-pane.tsx`, `format-bar.tsx`, `compose-message.tsx`
+(disposition du téléphone en `compact` : ✕, titre et « Envoyer » en haut, une seule barre repliée en
+bas avec joindre et la corbeille) ; `compose-header.tsx` et `compose-footer.tsx` réservés au bureau.
+- [ ] Tests : à 844 × 390, « Envoyer » au-dessus des champs, une barre d'une ligne, le message visible
+  entre les deux.
+- [ ] Vérification + captures en clair et en sombre.
+
 ### M8 · App Mac
 
 **Fichiers :** `apps/desktop/src-tauri/tauri.conf.json` (`minWidth` 760 → 360).
