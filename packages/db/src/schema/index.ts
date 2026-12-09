@@ -1,4 +1,5 @@
 export { account } from './account.ts';
+export { aiSummary, aiSummaryKind, aiSummaryOutcome } from './ai-summary.ts';
 export { attachment, isAttachedFile } from './attachment.ts';
 export { authAttempt, authAttemptKind } from './auth-attempt.ts';
 export { folder } from './folder.ts';

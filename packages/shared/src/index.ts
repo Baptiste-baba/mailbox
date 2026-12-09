@@ -1,3 +1,12 @@
+export { AI_STATUS_PATH, type AiStatus, aiStatusSchema } from './ai/ai-status.ts';
+export {
+  type SummariesQuery,
+  type SummaryEvent,
+  summariesQuerySchema,
+  summaryEventSchema,
+  threadSummariesPath,
+  timeZoneSchema,
+} from './ai/summary-event.ts';
 export { type AuthStatus, authStatusSchema } from './auth/auth-status.ts';
 export { MIN_PASSWORD_LENGTH } from './auth/credentials.ts';
 export {
