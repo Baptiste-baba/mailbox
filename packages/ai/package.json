@@ -18,10 +18,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mailbox/shared": "workspace:*"
+    "@mailbox/shared": "workspace:*",
+    "html-to-text": "10.0.1"
   },
   "devDependencies": {
+    "@types/html-to-text": "9.0.4",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }
