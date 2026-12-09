@@ -38,6 +38,8 @@ address: changing it later stops every passkey from working.
 
 Each service has a memory and CPU limit (1.4 GB of memory in total), restarts on its own after a
 failure, and, for the api and the worker, runs without any Linux privilege on a read-only filesystem.
+With a mailbox of 10,000 mails, the api and the worker each use about 70 MB of memory at rest, the
+worker up to 130 MB while it copies a mailbox, and the database takes about 80 MB of disk.
 
 ### Creating your account
 
@@ -94,9 +96,8 @@ restart, and the mails already copied can be read meanwhile.
 
 From then on, the worker asks Google every minute what changed in the mailbox: new mail, mail
 read, archived, filed or deleted there shows in MailBox within a minute or two, without reloading
-the page. Google keeps about
-a week of these changes: after a longer stop of the server, the mailbox is copied again from the
-start, which takes as long as the first time.
+the page. Google keeps about a week of these changes: after a longer stop of the server, the mailbox
+is copied again from the start, which takes as long as the first time.
 
 As such a client serves one Google account, an installation connects the mailbox of one Google
 account for now. With a Google Workspace account, the administrator of the domain may have to allow
@@ -165,6 +166,24 @@ under a strict Content Security Policy. The app installs as a PWA (home screen o
 window on a computer) and opens offline; browsers only allow this over HTTPS, so put the api behind
 an HTTPS endpoint such as `tailscale serve`. A new version applies the next time the app is opened.
 
+## Reading mail
+
+A mail shows as its sender designed it, on a white sheet whatever the theme. Its HTML is cleaned of
+anything that could run, then shown in a frame of its own, where no script runs and nothing remote
+loads but images; its links open in a new tab of the browser. A mail wider than the reading pane is
+shrunk to fit it, never cut: nothing scrolls sideways. Images attached to the mail itself are not
+shown yet.
+
+The remote images of a mail load as soon as it opens, straight from the servers they are on, over
+HTTPS only, never plain `http`: a mail cannot have the browser call a device of the local network,
+which seldom has a valid certificate. Whoever holds these images may thus learn that the mail was
+opened and when, from which network (its public IP address) and with which browser, and, where the
+browser lets third-party cookies through, recognise the device from its visits to their sites. They
+learn nothing of the address of MailBox.
+
+In Safari, the keyboard shortcuts stop working once a mail is clicked, until something else in the
+app is: Safari runs no code at all in the frame of a mail.
+
 ## Docker images
 
 One `Dockerfile` builds both services. CI publishes them on every change to `main` and on every
@@ -193,7 +212,8 @@ line tools. `pnpm desktop:build` produces
 Every night at 3 a.m. (in the `TZ` time zone), the worker dumps the database into
 `BACKUP_DIRECTORY` as `mailbox-<UTC date>.dump` (PostgreSQL custom format, compressed, readable by
 its owner only). The 7 most recent backups are kept; older ones are deleted only after a new backup
-succeeds. A night missed while the machine was off is caught up once at the next start.
+succeeds. A night missed while the machine was off is caught up once at the next start. With 10,000
+mails, a backup weighs about 30 MB.
 
 Keep this folder on a disk that is itself backed up: a copy on the same disk does not survive the
 disk. Mails stay on Gmail and Outlook either way; a backup spares a full resynchronisation and keeps
