@@ -117,4 +117,15 @@ describe('a server without a Google client', () => {
       .toBeVisible();
     await expect.element(section.getByRole('button', { name: 'Ajouter une boîte' })).toBeDisabled();
   });
+
+  test('says why in place of an empty list, once', async () => {
+    fakeApi({ mailProviders: () => ({ providers: [] }), mailboxes: () => ({ mailboxes: [] }) });
+    const { screen } = await renderApp('/settings');
+    const section = mailboxSection(screen);
+    const why = section.getByText(/Ce serveur n’est pas encore configuré pour Gmail/);
+
+    await expect.element(why).toBeVisible();
+    expect(why.elements()).toHaveLength(1);
+    expect(section.getByText('Aucune boîte connectée pour l’instant.').query()).toBeNull();
+  });
 });

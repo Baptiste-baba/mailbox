@@ -59,6 +59,22 @@ describe('settings, passkeys', () => {
   });
 });
 
+describe('settings, devices', () => {
+  test('gathers the sign-outs, with how long a session lasts', async () => {
+    fakeApi();
+    const { screen } = await renderApp('/settings');
+    const devices = screen.getByRole('region', { name: 'Appareils' });
+
+    await expect
+      .element(devices.getByText('Une session dure 30 jours après sa dernière utilisation.'))
+      .toBeVisible();
+    await expect
+      .element(devices.getByRole('button', { name: 'Déconnecter les autres appareils' }))
+      .toBeVisible();
+    await expect.element(devices.getByRole('button', { name: 'Se déconnecter' })).toBeVisible();
+  });
+});
+
 describe('settings, from the sidebar', () => {
   test('opens from the sidebar, which shows it as the current page', async () => {
     fakeApi();
