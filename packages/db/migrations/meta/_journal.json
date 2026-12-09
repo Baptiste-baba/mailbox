@@ -71,6 +71,13 @@
       "when": 1796902759036,
       "tag": "0009_add_message_refresh",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796998898714,
+      "tag": "0010_add_ai_summary",
+      "breakpoints": true
     }
   ]
 }

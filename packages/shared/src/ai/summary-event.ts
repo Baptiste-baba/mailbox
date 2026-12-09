@@ -1,0 +1,55 @@
+import * as z from 'zod';
+import { errorCodeSchema } from '../errors/error-code.ts';
+
+/** Where the app reads the summaries of a thread, as server-sent events. */
+export function threadSummariesPath(threadId: string): string {
+  return `/threads/${threadId}/summaries`;
+}
+
+function isKnownTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    // Intl throws a RangeError for a name it does not know: that is the answer, not a failure.
+    return false;
+  }
+}
+
+/** An IANA name such as "Europe/Paris", the way the summaries write the dates of a thread. */
+export const timeZoneSchema = z.string().refine(isKnownTimeZone, 'Unknown time zone');
+
+export const summariesQuerySchema = z.object({ timeZone: timeZoneSchema });
+
+/** The summaries of a thread, told as they come: the conversation grows, the messages come in batches. */
+export const summaryEventSchema = z.discriminatedUnion('type', [
+  z.object({
+    /** Sent at each advance of the text, then once more with `complete` true. */
+    type: z.literal('conversation'),
+    summary: z.string(),
+    expectedOfYou: z.string().nullable(),
+    complete: z.boolean(),
+  }),
+  z.object({
+    /** The conversation has no summary and will not get one. */
+    type: z.literal('conversationMissing'),
+  }),
+  z.object({
+    type: z.literal('messages'),
+    summaries: z.array(
+      z.object({
+        messageId: z.string().min(1),
+        /** Null when this message has no summary and will not get one. */
+        summary: z.string().nullable(),
+      }),
+    ),
+  }),
+  z.object({
+    type: z.literal('failed'),
+    part: z.enum(['conversation', 'messages']),
+    code: errorCodeSchema.extract(['AI_CREDIT_EXHAUSTED', 'AI_UNAVAILABLE']),
+  }),
+]);
+
+export type SummariesQuery = z.infer<typeof summariesQuerySchema>;
+export type SummaryEvent = z.infer<typeof summaryEventSchema>;
