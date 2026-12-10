@@ -1,4 +1,5 @@
 import type { FittedMessage } from '../mail-text/fit-thread.ts';
+import { prepareSenderName } from '../mail-text/prepare-sender-name.ts';
 import { formatPromptDate } from './prompt-date.ts';
 
 // Escaped as in XML, a mail can neither close the tag that holds it nor open a tag of its own, such
@@ -12,11 +13,14 @@ function escapeAttribute(value: string): string {
   return escapeText(value).replaceAll('"', '&quot;');
 }
 
-/** A message of a thread as Claude reads it: data in a tag that says who wrote it, and when. */
+/**
+ * A message of a thread as Claude reads it: data in a tag that says who wrote it, and when. The
+ * sender is named here, never by an address, whoever built the message.
+ */
 export function renderMessageAsData(message: FittedMessage, timeZone: string): string {
   const attributes = [
     `ref="${message.ref}"`,
-    `de="${escapeAttribute(message.fromName)}"`,
+    `de="${escapeAttribute(prepareSenderName(message.fromName))}"`,
     `moi="${message.fromSelf ? 'oui' : 'non'}"`,
     `date="${formatPromptDate(message.sentAt, timeZone)}"`,
     `tronque="${message.truncated ? 'oui' : 'non'}"`,

@@ -1,13 +1,14 @@
+import type { ClaudeDeps } from '@mailbox/ai';
 import { AI_STATUS_PATH, type AiStatus } from '@mailbox/shared';
 import { Controller, Get, Inject } from '@nestjs/common';
-import { ANTHROPIC_API_KEY } from './anthropic-api-key.ts';
+import { CLAUDE_DEPS } from './claude-deps.ts';
 
 @Controller()
 export class AiStatusController {
-  constructor(@Inject(ANTHROPIC_API_KEY) private readonly apiKey: string | undefined) {}
+  constructor(@Inject(CLAUDE_DEPS) private readonly claude: ClaudeDeps | undefined) {}
 
   @Get(AI_STATUS_PATH)
   status(): AiStatus {
-    return { configured: this.apiKey !== undefined };
+    return { configured: this.claude !== undefined };
   }
 }

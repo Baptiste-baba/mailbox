@@ -107,6 +107,22 @@ describe('streamConversationSummary when the call fails', () => {
     await expect(failure).rejects.toMatchObject({ code: 'AI_CREDIT_EXHAUSTED' });
   });
 
+  it('reports Claude unavailable when the stream breaks off, and logs why', async () => {
+    const { fake, deps, logLines } = claudeUnderTest();
+    fake.reply(['<resume>Paul '], 'overload');
+    const summary = streamConversationSummary(deps, INPUT, signal);
+
+    expect(await summary.next()).toEqual({ value: draft('Paul'), done: false });
+
+    await expect(summary.next()).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
+    expect(logFields(logLines)).toEqual([
+      expect.objectContaining({
+        outcome: 'failed',
+        failure: { error: 'APIError', status: null, type: 'overloaded_error', errorCode: null },
+      }),
+    ]);
+  });
+
   it('stops writing when its signal is cut, and logs the call as cut', async () => {
     const { fake, deps, logLines } = claudeUnderTest();
     fake.reply(['<resume>Paul '], 'stall');

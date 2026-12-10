@@ -39,3 +39,28 @@ describe('FakeClaude', () => {
     );
   });
 });
+
+describe('FakeClaude installed over another', () => {
+  it('answers only the requests read as a stream when asked, the others going on', async () => {
+    const streamed = new FakeClaude();
+    const whole = new FakeClaude();
+    const restoreWhole = whole.install();
+    const restoreStreamed = streamed.install('streamed');
+    try {
+      streamed.reply(['Bonjour']);
+      whole.replyJson({ answer: 42 });
+      const claude = new Anthropic({ apiKey: 'test-key' });
+      await claude.beta.messages.stream(PARAMS).finalMessage();
+      await claude.beta.messages.create(PARAMS);
+      expect(streamed.requests).toEqual([
+        expect.objectContaining({ body: expect.objectContaining({ stream: true }) }),
+      ]);
+      expect(whole.requests).toEqual([
+        expect.objectContaining({ body: expect.not.objectContaining({ stream: true }) }),
+      ]);
+    } finally {
+      restoreStreamed();
+      restoreWhole();
+    }
+  });
+});

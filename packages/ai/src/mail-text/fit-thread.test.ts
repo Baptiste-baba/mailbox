@@ -3,6 +3,7 @@ import {
   fitThread,
   MESSAGE_TEXT_LIMIT,
   type PreparedMessage,
+  sendableText,
   splitIntoBatches,
   THREAD_TEXT_LIMIT,
 } from './fit-thread.ts';
@@ -102,5 +103,21 @@ describe('splitIntoBatches', () => {
 
   it('returns no batch for no message', () => {
     expect(splitIntoBatches([])).toEqual([]);
+  });
+});
+
+describe('sendableText', () => {
+  it('keeps of a long text what fitThread sends, and that the text went on', () => {
+    for (const length of [MESSAGE_TEXT_LIMIT * 3, MESSAGE_TEXT_LIMIT + 1]) {
+      const whole = buildMessages(1, length);
+      const bounded = whole.map((message) => ({ ...message, text: sendableText(message.text) }));
+      expect(bounded[0]?.text.length).toBeLessThanOrEqual(MESSAGE_TEXT_LIMIT + 1);
+      expect(fitThread(bounded)).toEqual(fitThread(whole));
+    }
+  });
+
+  it('leaves a text that fits as it is', () => {
+    const text = 'x'.repeat(MESSAGE_TEXT_LIMIT);
+    expect(sendableText(text)).toBe(text);
   });
 });

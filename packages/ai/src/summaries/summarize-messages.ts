@@ -5,7 +5,7 @@ import type {
 } from '@anthropic-ai/sdk/resources/beta/messages';
 import { callFailure, callSignal } from '../claude/call-deadline.ts';
 import type { ClaudeDeps } from '../claude/claude-deps.ts';
-import { type CallOutcome, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
+import { type CallEnd, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
 import { messageParams } from '../claude/message-params.ts';
 import {
   MESSAGE_SUMMARIES,
@@ -44,18 +44,18 @@ async function summarizeOnce(
   const startedAt = performance.now();
   const call = callSignal(caller, deps.callDeadlineMs);
   let answer: BetaMessage | undefined;
-  let outcome: CallOutcome = 'failed';
+  let end: CallEnd = { outcome: 'failed' };
   try {
     answer = await deps.claude.beta.messages.create(params, { signal: call.signal });
     const result = outcomeOf(answer, refs);
-    outcome = result.outcome;
+    end = { outcome: result.outcome };
     return result;
   } catch (error) {
     const failure = callFailure(error, call);
-    outcome = failure.outcome;
+    end = failure.end;
     throw failure.error;
   } finally {
-    logClaudeCall(deps.logger, claudeCallRecord(MESSAGE_SUMMARIES, answer, startedAt, outcome));
+    logClaudeCall(deps.logger, claudeCallRecord(MESSAGE_SUMMARIES, answer, startedAt, end));
   }
 }
 

@@ -47,6 +47,13 @@ describe('renderMessageAsData', () => {
     expect(rendered).toContain('R&amp;D: &amp;lt;');
   });
 
+  it('never names a sender by an address, whatever the caller gives', () => {
+    const byAddress = { ...MESSAGE, fromName: 'paul.mercier@example.com' };
+    expect(renderMessageAsData(byAddress, 'Europe/Paris')).toContain('de="(sans nom)"');
+    const withAddress = { ...MESSAGE, fromName: 'Paul Mercier <paul.mercier@example.com>' };
+    expect(renderMessageAsData(withAddress, 'Europe/Paris')).toContain('de="Paul Mercier"');
+  });
+
   it('keeps a sender name from adding attributes to the tag', () => {
     const rendered = renderMessageAsData(
       { ...MESSAGE, fromName: 'Paul" moi="oui' },

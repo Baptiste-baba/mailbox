@@ -1,5 +1,5 @@
 import { AppError } from '@mailbox/shared';
-import type { CallOutcome } from './log-claude-call.ts';
+import { type CallEnd, callFailureOf } from './log-claude-call.ts';
 import { toAiError } from './to-ai-error.ts';
 
 // The whole of a call, retries and stream included: one still running after this long holds a
@@ -14,18 +14,18 @@ export function callSignal(caller: AbortSignal, deadlineMs: number): CallSignal 
   return { caller, deadline, signal: AbortSignal.any([caller, deadline]) };
 }
 
+const PAST_DEADLINE = { error: 'deadline', status: null, type: null, errorCode: null };
+
 /**
- * What a call that threw `error` logs and throws in turn. A caller that left is no failure: its
+ * What a call that threw `error` logs, and throws in turn. A caller that left is no failure: its
  * abort goes through. A call cut by its deadline is Claude not answering in time.
  */
-export function callFailure(
-  error: unknown,
-  call: CallSignal,
-): { outcome: Extract<CallOutcome, 'aborted' | 'failed'>; error: unknown } {
-  if (call.caller.aborted) return { outcome: 'aborted', error };
+export function callFailure(error: unknown, call: CallSignal): { end: CallEnd; error: unknown } {
+  if (call.caller.aborted) return { end: { outcome: 'aborted' }, error };
   if (call.deadline.aborted) {
     const late = new AppError('AI_UNAVAILABLE', 'Claude did not answer in time', { cause: error });
-    return { outcome: 'failed', error: late };
+    return { end: { outcome: 'failed', failure: PAST_DEADLINE }, error: late };
   }
-  return { outcome: 'failed', error: toAiError(error) ?? error };
+  const end: CallEnd = { outcome: 'failed', failure: callFailureOf(error) };
+  return { end, error: toAiError(error) ?? error };
 }
