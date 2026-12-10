@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card } from './card.tsx';
-import { StateMessage } from './state-message.tsx';
+import { type MessageAction, StateMessage } from './state-message.tsx';
 
 /** The card that fills a pane inside a margin, whatever it shows, such as an open thread. */
 export function PaneCard({ children }: { children: ReactNode }) {
@@ -13,8 +13,7 @@ export function PaneCard({ children }: { children: ReactNode }) {
 
 interface PaneMessageProps {
   message: string;
-  /** What the user can do about it, such as trying again. */
-  action?: { label: string; onClick: () => void } | undefined;
+  action?: MessageAction | undefined;
 }
 
 /** Why a pane shows nothing, centred in its card, with what to do about it. */

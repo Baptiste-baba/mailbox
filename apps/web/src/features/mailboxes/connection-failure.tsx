@@ -1,4 +1,4 @@
-import { Button, PaneCard } from '@mailbox/ui';
+import { Button, Card, PaneCard } from '@mailbox/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { MailIcon, UnplugIcon } from 'lucide-react';
 import { fr } from '../../i18n/fr.ts';
@@ -6,22 +6,21 @@ import type { ConnectionFailureMessage } from './connection-failure-message.ts';
 
 /** MailBox on one side, the mailbox on the other, and the link between them broken. */
 function BrokenLink() {
-  const tile =
-    'grid size-14 place-items-center rounded-xl border border-line bg-surface shadow-card';
+  const tile = 'grid size-14 place-items-center';
   const dashes = 'w-10 border-t-2 border-dashed border-muted';
   return (
     <div aria-hidden="true" className="flex items-center">
-      <span className={tile}>
+      <Card className={tile}>
         <img src="/favicon.svg" alt="" className="size-8" />
-      </span>
+      </Card>
       <span className={dashes} />
       <span className="grid size-10 place-items-center rounded-full bg-warn-tint text-warn">
         <UnplugIcon className="icon-18" />
       </span>
       <span className={dashes} />
-      <span className={`${tile} text-tint-ink`}>
+      <Card className={`${tile} text-tint-ink`}>
         <MailIcon className="icon-24" />
-      </span>
+      </Card>
     </div>
   );
 }

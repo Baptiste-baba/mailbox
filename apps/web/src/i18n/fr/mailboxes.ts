@@ -3,12 +3,12 @@ export const mailboxes = {
   title: 'Boîtes mail',
   intro: 'Les comptes dont MailBox lit les mails. Rien n’est modifié chez ton fournisseur.',
   none: 'Aucune boîte connectée pour l’instant.',
+  statusWithDetail: (status: string, detail: string) => `${status} · ${detail}`,
   upToDate: 'À jour',
-  upToDateCheckedToday: (time: string) => `À jour · vérifiée à ${time}`,
-  upToDateCheckedOn: (day: string, time: string) => `À jour · vérifiée ${day} à ${time}`,
-  statusBecause: (status: string, reason: string) => `${status} · ${reason}`,
-  copyStarting: 'Copie en cours',
-  copying: (copied: string, total: string) => `Copie en cours · ${copied} sur ${total}`,
+  checkedToday: (time: string) => `vérifiée à ${time}`,
+  checkedOn: (day: string, time: string) => `vérifiée ${day} à ${time}`,
+  copying: 'Copie en cours',
+  copiedCount: (copied: string, total: string) => `${copied} sur ${total}`,
   copyProgress: 'Avancement de la copie',
   interruptions: {
     providerUnavailable: (duration: string) =>

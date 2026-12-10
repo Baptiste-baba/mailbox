@@ -6,10 +6,10 @@ import { storeFolders } from './store-folders.ts';
 import type { SyncContext } from './sync-context.ts';
 
 /**
- * How long a run reads changed mails: half the time the queue gives its job, which it then ends
- * well within. The next run, a minute later, goes on.
+ * How long a run reads changed mails; the queue gives its job twice that, which it then ends well
+ * within. The next run, a minute later, goes on.
  */
-const READING_TIME_MS = 5 * 60 * 1000;
+export const READING_TIME_MS = 5 * 60 * 1000;
 /** Mails noted in one statement: one action may change more than a statement takes. */
 const NOTED_AT_ONCE = 1000;
 

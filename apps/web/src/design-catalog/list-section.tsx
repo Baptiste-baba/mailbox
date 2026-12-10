@@ -1,8 +1,6 @@
 import { Button, ListCard, ListRow, Section, Swatch } from '@mailbox/ui';
 import { KeyRoundIcon, PlusIcon } from 'lucide-react';
-import { CatalogSection, SampleName } from './catalog-section.tsx';
-
-const noop = () => undefined;
+import { CatalogSection, noop, SampleName } from './catalog-section.tsx';
 
 const devices = [
   { id: 'iphone', name: 'iPhone', detail: 'Ajoutée le 27 nov.' },

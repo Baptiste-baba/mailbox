@@ -5,13 +5,14 @@ import type { Job, PgBoss } from 'pg-boss';
 import * as z from 'zod';
 import { workJobs } from '../job-queue.ts';
 import { copyMailboxPage } from './copy-mailbox-page.ts';
+import { READING_TIME_MS } from './messages-to-refresh.ts';
 import { forgetMailboxAccess } from './open-mailbox-access.ts';
 import type { SyncContext } from './sync-context.ts';
 import { recordSyncFailure } from './sync-health.ts';
 import { syncMailboxChanges } from './sync-mailbox-changes.ts';
 
 /** One job copies one page of a mailbox, then queues the next. */
-const MAILBOX_COPY_QUEUE = 'mailbox-copy';
+export const MAILBOX_COPY_QUEUE = 'mailbox-copy';
 /** One job stores what changed in a mailbox since it was last read. */
 const MAILBOX_CHANGES_QUEUE = 'mailbox-changes';
 /**
@@ -88,7 +89,7 @@ async function createQueues(jobQueue: PgBoss): Promise<void> {
   await jobQueue.createQueue(MAILBOX_CHANGES_QUEUE, {
     // Per mailbox: one run, queued or under way. A run that fails is done again the next minute.
     policy: 'exclusive',
-    expireInSeconds: 10 * 60,
+    expireInSeconds: (2 * READING_TIME_MS) / 1000,
     retryLimit: 0,
   });
   await jobQueue.createQueue(MAILBOX_WATCH_QUEUE, { policy: 'exclusive' });
