@@ -87,6 +87,40 @@ describe('a mail wider than the pane', () => {
   });
 });
 
+// Regression: in its frame, the window of such a mail is the frame, which grew with it without end.
+describe('a mail sized on the height of the window', () => {
+  test.each([
+    [
+      'a part as tall as the window',
+      '<div style="min-height: 100vh">Bonjour</div><p id="end">Fin</p>',
+    ],
+    [
+      'a body as tall as the window, padded',
+      '<html><head><style>body { min-height: 100vh; padding: 20px; }</style></head><body><p id="end">Fin</p></body></html>',
+    ],
+    [
+      'a part sized in a media query',
+      '<html><head><style>@media screen { .tall { height: calc(100vh - 10px); } }</style></head><body><div class="tall">Bonjour</div><p id="end">Fin</p></body></html>',
+    ],
+    [
+      'a part sized on the larger side of the window',
+      '<div style="height: 100vmax">Bonjour</div><p id="end">Fin</p>',
+    ],
+  ])('settles, whole, as tall as the window of the app, for %s', async (_, html) => {
+    const { screen } = await openMailWith(html);
+    const { page, frame } = await shownMail(screen);
+    const end = () => page.getElementById('end')?.getBoundingClientRect().bottom ?? Number.NaN;
+    const shownWhole = () =>
+      frame.clientHeight >= window.innerHeight && end() <= frame.clientHeight;
+    await expect.poll(shownWhole).toBe(true);
+    const settledHeight = frame.clientHeight;
+
+    await animationFrames(10);
+
+    expect(frame.clientHeight).toBe(settledHeight);
+  });
+});
+
 /** Lets the given number of frames be drawn: enough for a fit that would go on to show it. */
 async function animationFrames(count: number): Promise<void> {
   for (let drawn = 0; drawn < count; drawn += 1) {
