@@ -25,8 +25,13 @@ export default defineProject({
   test: {
     browser: {
       enabled: true,
-      // Dates and lists are formatted for a French user in Paris, whatever machine runs the tests.
-      provider: playwright({ contextOptions: { locale: 'fr-FR', timezoneId: 'Europe/Paris' } }),
+      provider: playwright({
+        // Scrollbars take room, as on Windows, Linux or a Mac used with a mouse: Playwright hides
+        // them by default, and with them what goes wrong as they show or go.
+        launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+        // Dates and lists are formatted for a French user in Paris, whatever machine runs the tests.
+        contextOptions: { locale: 'fr-FR', timezoneId: 'Europe/Paris' },
+      }),
       headless: true,
       instances: [{ browser: 'chromium' }],
       viewport: { width: 1440, height: 900 },

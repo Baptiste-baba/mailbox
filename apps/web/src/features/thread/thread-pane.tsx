@@ -48,7 +48,9 @@ function OpenThread({ thread }: { thread: Thread }) {
   return (
     <PaneCard>
       <ThreadToolbar />
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-none">
+      {/* Room kept for the scrollbar: a mail fitted to the width would otherwise change size as
+        the pane starts or stops scrolling, which could start or stop it again, without end. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-gutter:stable]">
         <article className="flex flex-col gap-6 px-9 py-7">
           {onlyMessage === undefined ? (
             <Conversation thread={thread} mailbox={mailbox} />
