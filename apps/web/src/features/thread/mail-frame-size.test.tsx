@@ -38,6 +38,23 @@ describe('the frame of a mail', () => {
   });
 });
 
+// Regression: where scrollbars take room, a mail shrunk to the pane and about as tall as it got
+// narrower once the pane scrolled, so short then that it no longer did, then wider, without end.
+describe('a mail long enough for the pane to scroll', () => {
+  test('keeps the width it had before', async () => {
+    const { screen } = await openMailWith('<p>Bonjour</p>');
+    const { page, frame } = await shownMail(screen);
+    const width = frame.clientWidth;
+
+    const longer = page.createElement('div');
+    longer.style.height = '2000px';
+    page.body.append(longer);
+
+    await expect.poll(() => frame.clientHeight).toBeGreaterThanOrEqual(2000);
+    expect(frame.clientWidth).toBe(width);
+  });
+});
+
 /** The right edge of an element of the mail, within the frame, once shrunk. */
 const rightEdge = (page: Document, id: string) =>
   page.getElementById(id)?.getBoundingClientRect().right ?? Number.NaN;
