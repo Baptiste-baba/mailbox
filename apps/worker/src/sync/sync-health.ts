@@ -5,11 +5,19 @@ import { eq, sql } from 'drizzle-orm';
 type FailureReason = NonNullable<(typeof mailbox.$inferSelect)['syncFailureReason']>;
 
 /**
+ * What a run that read its mailbox at the provider without failing, but left part of it to read
+ * to the next, writes on the mailbox: reading goes on, and the mailbox is not in line yet.
+ */
+export function syncWentOn() {
+  return { syncFailingSince: null, syncFailureReason: null };
+}
+
+/**
  * What a run that read its mailbox at the provider without failing writes on the mailbox, when it
  * is the run that tells how the reading goes: the copy while there is one, then reading changes.
  */
 export function syncSucceeded() {
-  return { lastSyncedAt: new Date(), syncFailingSince: null, syncFailureReason: null };
+  return { lastSyncedAt: new Date(), ...syncWentOn() };
 }
 
 function failureReasonOf(error: unknown): FailureReason {

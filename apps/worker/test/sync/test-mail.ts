@@ -19,6 +19,9 @@ export function openTestDatabase(): Database {
   });
 }
 
+/** What stops a run that the worker never stops. */
+export const neverStopped = new AbortController().signal;
+
 /** What a run works with in tests: a provider for Gmail mailboxes, read without waiting. */
 export function testSyncContext(database: Database, provider: MailProvider): SyncContext {
   return {
@@ -28,11 +31,9 @@ export function testSyncContext(database: Database, provider: MailProvider): Syn
     logger: pino({ level: 'silent' }),
     pace: new ReadPace(0),
     accesses: new Map(),
+    stopping: neverStopped,
   };
 }
-
-/** What stops a run that the worker never stops. */
-export const neverStopped = new AbortController().signal;
 
 /** A mailbox as stored now; nothing when it was removed. */
 export async function storedMailbox(database: Database, mailboxId: string) {

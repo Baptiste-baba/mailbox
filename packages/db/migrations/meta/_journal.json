@@ -64,6 +64,13 @@
       "when": 1795801595829,
       "tag": "0008_add_sync_health",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796902759036,
+      "tag": "0009_add_message_refresh",
+      "breakpoints": true
     }
   ]
 }

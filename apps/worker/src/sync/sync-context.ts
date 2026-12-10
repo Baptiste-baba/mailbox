@@ -20,4 +20,9 @@ export interface SyncContext {
   pace: ReadPace;
   /** The accesses in use, by mailbox id. They never leave the memory of the worker. */
   accesses: Map<string, KeptAccess>;
+  /**
+   * Aborted as the worker starts stopping. The queue ends the jobs under way the same way when the
+   * worker stops and when a job outlasts its time: only this tells the two apart.
+   */
+  stopping: AbortSignal;
 }

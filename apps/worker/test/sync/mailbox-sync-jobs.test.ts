@@ -136,17 +136,48 @@ describe('a mailbox job the worker stops', { timeout: 40_000 }, () => {
     const mailboxId = await insertTestMailbox(database);
     const lines: string[] = [];
     const logger = createWorkerLogger('info', { write: (line) => void lines.push(line) });
+    const stopping = new AbortController();
     // One read a minute: the copy waits for its second mail when the worker stops.
-    const context = { ...testSyncContext(database, provider), logger, pace: new ReadPace(60_000) };
+    const context = {
+      ...testSyncContext(database, provider),
+      logger,
+      pace: new ReadPace(60_000),
+      stopping: stopping.signal,
+    };
     await registerMailboxSyncJobs(jobQueue, context);
     await expect
       .poll(async () => (await database.select().from(message)).length, { timeout: COPY_WAIT_MS })
       .toBe(1);
 
+    stopping.abort();
     await jobQueue.stop({ graceful: true, timeout: 500 });
 
     const jobLine = () => lines.find((line) => line.includes('Mailbox job'));
     await expect.poll(jobLine, { timeout: COPY_WAIT_MS }).toContain('Mailbox job stopped');
     expect((await storedMailbox(database, mailboxId))?.syncFailingSince).toBeNull();
+  });
+});
+
+describe('a mailbox job the queue gives up on, past its time', { timeout: 40_000 }, () => {
+  // Regression: told as a stop of the worker, a job that never ended in time went unseen.
+  it('tells the failure of the mailbox', async () => {
+    const provider = new FakeProvider();
+    provider.mails = ['m2', 'm1'].map((id) => testMail(id));
+    // Waiting for its user to sign in again, the mailbox gets no job as the worker starts: its
+    // copy is the job sent below, given a second.
+    const mailboxId = await insertTestMailbox(database, { status: 'reconnect_required' });
+    const lines: string[] = [];
+    const logger = createWorkerLogger('info', { write: (line) => void lines.push(line) });
+    // One read a minute: the copy waits for its second mail past the second its job is given.
+    const context = { ...testSyncContext(database, provider), logger, pace: new ReadPace(60_000) };
+    await registerMailboxSyncJobs(jobQueue, context);
+    await database.update(mailbox).set({ status: 'connected' });
+
+    // The queue of the copy, named as the worker names it.
+    await jobQueue.send('mailbox-copy', { mailboxId }, { expireInSeconds: 1 });
+
+    const failingSince = async () => (await storedMailbox(database, mailboxId))?.syncFailingSince;
+    await expect.poll(failingSince, { timeout: COPY_WAIT_MS }).toBeInstanceOf(Date);
+    expect(lines.find((line) => line.includes('Mailbox job'))).toContain('Mailbox job failed');
   });
 });

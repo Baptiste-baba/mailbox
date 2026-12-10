@@ -5,6 +5,7 @@ export { folder } from './folder.ts';
 export { mailbox, mailboxStatus, mailProvider, syncFailureReason } from './mailbox.ts';
 export { message } from './message.ts';
 export { messageFolder } from './message-folder.ts';
+export { messageRefresh } from './message-refresh.ts';
 export { paletteColor } from './palette-color.ts';
 export { passkey } from './passkey.ts';
 export { recoveryCode } from './recovery-code.ts';
