@@ -223,3 +223,8 @@ export function lastBodySentTo(fetchMock: ReturnType<typeof fakeApi>, path: stri
   )?.[1]?.body;
   return sent === undefined ? undefined : JSON.parse(String(sent));
 }
+
+/** How many requests the app made to `path`, whatever their query. */
+export function requestsTo(fetchMock: ReturnType<typeof fakeApi>, path: string): number {
+  return fetchMock.mock.calls.filter(([url]) => url.split('?')[0] === path).length;
+}

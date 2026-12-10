@@ -1,6 +1,7 @@
 import { MAILBOX_CONNECTION_PATH, type MailboxSummary } from '@mailbox/shared';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { apiError, fakeApi, lastBodySentTo } from '../../testing/fake-api.ts';
+import { apiError, fakeApi, lastBodySentTo, requestsTo } from '../../testing/fake-api.ts';
+import { serverEvents } from '../../testing/fake-event-source.ts';
 import { renderApp } from '../../testing/render-app.tsx';
 import { mailboxSection, personalMailbox } from '../../testing/test-mailboxes.ts';
 
@@ -50,7 +51,7 @@ describe('coming back from Google', () => {
     await router.invalidate();
 
     await expect.element(screen.getByRole('alert')).toBeVisible();
-    expect(fetchMock.mock.calls.filter(([url]) => url === COMPLETION_PATH)).toHaveLength(1);
+    expect(requestsTo(fetchMock, COMPLETION_PATH)).toBe(1);
   });
 
   test('goes to the settings when the address carries nothing of a provider', async () => {
@@ -59,6 +60,27 @@ describe('coming back from Google', () => {
 
     await expect.element(screen.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible();
     expect(router.state.location.pathname).toBe('/settings');
+  });
+});
+
+// Regression: reading everything again asked the api a second time, which then answered that the
+// connection had expired, in place of why it failed.
+describe('a connection that failed, as the app reads everything again', () => {
+  test.each([
+    ['the server says to', () => serverEvents().tell({ type: 'resync' })],
+    ['the stream of events comes back', () => serverEvents().reconnect()],
+  ])('keeps saying why when %s', async (_, readEverythingAgain) => {
+    const fetchMock = fakeApi({ completeMailboxConnection: failed('codeRefused') });
+    const { screen } = await renderApp(BACK_FROM_GOOGLE);
+    const why = screen.getByText(/Google a refusé de valider la connexion/);
+    await expect.element(why).toBeVisible();
+    const mailboxReads = requestsTo(fetchMock, '/api/mailboxes');
+
+    readEverythingAgain();
+
+    await expect.poll(() => requestsTo(fetchMock, '/api/mailboxes')).toBeGreaterThan(mailboxReads);
+    await expect.element(why).toBeVisible();
+    expect(requestsTo(fetchMock, COMPLETION_PATH)).toBe(1);
   });
 });
 

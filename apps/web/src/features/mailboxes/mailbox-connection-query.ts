@@ -5,7 +5,8 @@ import { completeMailboxConnection } from './mailbox-requests.ts';
 
 /**
  * The end of a connection, asked of the api once and only once: a state and its code work a single
- * time, so nothing may ask again, be it a second render, a failure or the window coming back.
+ * time, so nothing may ask again, be it a second render, a failure, the window coming back or the
+ * app reading everything again.
  */
 export function mailboxConnectionQuery(completion: MailboxConnectionCompletion) {
   return queryOptions({
@@ -16,10 +17,8 @@ export function mailboxConnectionQuery(completion: MailboxConnectionCompletion) 
       await client.invalidateQueries(mailboxesQuery);
       return mailbox;
     },
-    staleTime: Number.POSITIVE_INFINITY,
+    // Turned off once answered, which nothing that reads queries again goes past.
+    enabled: (query) => query.state.status === 'pending',
     retry: false,
-    retryOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
 }
