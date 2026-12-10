@@ -1,9 +1,11 @@
 import type { Message } from '@mailbox/shared';
 import { Skeleton, StateMessage } from '@mailbox/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { messageBodyQuery } from '../../api/message-body-query.ts';
 import { fr } from '../../i18n/fr.ts';
 import { MailFrame } from './mail-frame.tsx';
+import { sanitizeMailHtml } from './sanitize-mail-html.ts';
 import { TextBody } from './text-body.tsx';
 
 /** Lines in the shape of a mail while its HTML loads. */
@@ -18,11 +20,14 @@ function HtmlBodySkeleton() {
 }
 
 /**
- * The HTML body of a message, read when the message is opened. When it cannot be read, the text
- * of the mail stands in for it, with the way to ask for it again.
+ * The HTML body of a message, read when the message is opened. The text of the mail stands in for
+ * it when nothing of it is left to show once cleaned, and when it cannot be read, with the way to
+ * ask for it again.
  */
 export function HtmlMessageBody({ message }: { message: Message }) {
   const body = useQuery(messageBodyQuery(message.id));
+  const html = body.data?.html ?? null;
+  const mail = useMemo(() => (html === null ? null : sanitizeMailHtml(html)), [html]);
   if (body.isError) {
     return (
       <>
@@ -38,9 +43,5 @@ export function HtmlMessageBody({ message }: { message: Message }) {
   if (body.data === undefined) {
     return <HtmlBodySkeleton />;
   }
-  return body.data.html === null ? (
-    <TextBody message={message} />
-  ) : (
-    <MailFrame html={body.data.html} />
-  );
+  return mail === null ? <TextBody message={message} /> : <MailFrame mail={mail} />;
 }

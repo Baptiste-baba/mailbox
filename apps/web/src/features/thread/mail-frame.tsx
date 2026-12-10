@@ -1,9 +1,9 @@
 import { MAIL_FRAME_PATH } from '@mailbox/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fr } from '../../i18n/fr.ts';
 import { useShortcutsInFrame } from '../../use-shortcut.ts';
 import { fitMailToFrame } from './fit-mail-to-frame.ts';
-import { sanitizeMailHtml, showMail } from './sanitize-mail-html.ts';
+import { type CleanMail, showMail } from './sanitize-mail-html.ts';
 
 /**
  * The HTML of a mail, cleaned, in a frame of its own: no script runs there, links open outside
@@ -11,10 +11,9 @@ import { sanitizeMailHtml, showMail } from './sanitize-mail-html.ts';
  * and the frame takes its height, both followed whenever they change: the pane gets narrower or
  * wider, an image loads. Once the mail is clicked, the shortcuts of the app still work.
  */
-export function MailFrame({ html }: { html: string }) {
+export function MailFrame({ mail }: { mail: CleanMail }) {
   const [height, setHeight] = useState<number>();
   const [frame, setFrame] = useState<HTMLIFrameElement>();
-  const mail = useMemo(() => sanitizeMailHtml(html), [html]);
   useShortcutsInFrame(frame);
   useEffect(() => {
     const page = frame?.contentDocument;
