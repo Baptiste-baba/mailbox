@@ -15,6 +15,7 @@ function threadOf({ id, mailboxId, subject, sender }: ThreadSummary): Thread {
         cc: [],
         sentAt: '2026-11-08T08:00:00.000Z',
         bodyText: `Corps de ${id}`,
+        hasHtml: false,
         attachments: [],
       },
     ],
