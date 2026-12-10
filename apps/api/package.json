@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mailbox/ai": "workspace:*",
     "@mailbox/config": "workspace:*",
     "@mailbox/db": "workspace:*",
     "@mailbox/providers": "workspace:*",

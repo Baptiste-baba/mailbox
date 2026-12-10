@@ -223,6 +223,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@mailbox/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@mailbox/config':
         specifier: workspace:*
         version: link:../../packages/config

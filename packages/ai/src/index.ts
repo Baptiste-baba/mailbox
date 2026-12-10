@@ -8,10 +8,11 @@ export {
   fitThread,
   MESSAGE_TEXT_LIMIT,
   type PreparedMessage,
+  sendableText,
   splitIntoBatches,
   THREAD_TEXT_LIMIT,
 } from './mail-text/fit-thread.ts';
-export { prepareMailText } from './mail-text/prepare-mail-text.ts';
+export { MAX_RAW_INPUT_LENGTH, prepareMailText } from './mail-text/prepare-mail-text.ts';
 export {
   CONVERSATION_SUMMARY,
   type ConversationDraft,

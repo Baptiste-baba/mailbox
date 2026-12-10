@@ -1,9 +1,10 @@
 import { type DynamicModule, Module } from '@nestjs/common';
+import { PinoLogger } from 'nestjs-pino';
 import type { ApiConfig } from '../config/api-config.ts';
-import { ThreadsModule } from '../threads/threads.module.ts';
 import { AiStatusController } from './ai-status.controller.ts';
-import { ANTHROPIC_API_KEY } from './anthropic-api-key.ts';
+import { CLAUDE_DEPS, createClaudeDeps } from './claude-deps.ts';
 import { SummariesController } from './summaries.controller.ts';
+import { SummariesService } from './summaries.service.ts';
 
 @Module({})
 class SummariesModule {}
@@ -12,8 +13,16 @@ class SummariesModule {}
 export function createSummariesModule(config: Pick<ApiConfig, 'anthropicApiKey'>): DynamicModule {
   return {
     module: SummariesModule,
-    imports: [ThreadsModule],
     controllers: [AiStatusController, SummariesController],
-    providers: [{ provide: ANTHROPIC_API_KEY, useValue: config.anthropicApiKey }],
+    providers: [
+      {
+        provide: CLAUDE_DEPS,
+        inject: [PinoLogger],
+        // The logger of the api, out of any request: the calls of every opening share the client.
+        useFactory: (logger: PinoLogger) =>
+          createClaudeDeps(config.anthropicApiKey, logger.logger.child({ context: 'Claude' })),
+      },
+      SummariesService,
+    ],
   };
 }

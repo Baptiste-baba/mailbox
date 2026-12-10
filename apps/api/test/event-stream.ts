@@ -27,7 +27,14 @@ export async function readEventsUntilEnd<Event extends { type: string }>(
   cookie: string,
   schema: z.ZodType<Event>,
 ): Promise<Event[]> {
-  const response = await fetch(url, { headers: { cookie } });
+  return readEventsOf(await fetch(url, { headers: { cookie } }), schema);
+}
+
+/** Every event of a stream already open, read until the server ends it. */
+export async function readEventsOf<Event extends { type: string }>(
+  response: Response,
+  schema: z.ZodType<Event>,
+): Promise<Event[]> {
   if (!response.ok) {
     throw new Error(`The event stream answered HTTP ${response.status}`);
   }

@@ -1,6 +1,7 @@
 export type PreparedMessage = {
   /** Opaque label such as "m1", given by the caller: never a database identifier. */
   ref: string;
+  /** The display name the sender gave, empty when none: Claude reads it without any address. */
   fromName: string;
   fromSelf: boolean;
   sentAt: Date;
@@ -39,6 +40,14 @@ function shortenOldest(messages: FittedMessage[], threadLimit: number): FittedMe
     };
   }
   return result;
+}
+
+/**
+ * A prepared text as far as `fitThread` ever lets it reach Claude, with one character more that
+ * tells it the text went on: whoever holds the messages of a long thread need keep no more.
+ */
+export function sendableText(text: string): string {
+  return text.slice(0, MESSAGE_TEXT_LIMIT + 1);
 }
 
 export function fitThread(

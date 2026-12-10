@@ -2,6 +2,7 @@ import * as z from 'zod';
 import {
   errorBody,
   messageBody,
+  OVERLOAD,
   type ReplyContext,
   type ScriptedReply,
   streamEvents,
@@ -27,6 +28,11 @@ export type ReceivedRequest = {
 
 function urlOf(input: string | URL | Request): URL {
   return new URL(input instanceof Request ? input.url : input);
+}
+
+function requestOf(init: RequestInit | undefined): { text: string; body: unknown } {
+  const text = String(init?.body);
+  return { text, body: JSON.parse(text) };
 }
 
 function errorResponse(error: ScriptedError): Response {
@@ -60,10 +66,14 @@ async function replyResponse(
   signal: AbortSignal | undefined,
 ): Promise<Response> {
   if (streamed) {
-    const body = eventStream(streamEvents(reply, context), reply.stalls, signal);
+    const body = eventStream(streamEvents(reply, context), reply.after === 'stall', signal);
     return new Response(body, { headers: { ...REQUEST_ID, 'content-type': 'text/event-stream' } });
   }
-  if (reply.stalls) return untilCut(signal);
+  if (reply.after === 'stall') return untilCut(signal);
+  // Given at once, an answer cut short by an overload is no answer: the API reports the overload.
+  if (reply.after === 'overload') {
+    return errorResponse({ status: 529, type: OVERLOAD, errorCode: undefined });
+  }
   return Response.json(messageBody(reply, context), { headers: REQUEST_ID });
 }
 
@@ -77,12 +87,16 @@ export class FakeClaude {
   private readonly answers: ScriptedAnswer[] = [];
 
   /**
-   * Claude writes these pieces of text in turn, then ends its answer, stops at its token limit, or
-   * stalls: keeps writing until the request is cut.
+   * Claude writes these pieces of text in turn, then ends its answer, stops at its token limit,
+   * stalls: keeps writing until the request is cut, or is cut short by an overload of the API.
    */
-  reply(chunks: string[], ending: 'end_turn' | 'max_tokens' | 'stall' = 'end_turn'): void {
-    const stopReason = ending === 'stall' ? 'end_turn' : ending;
-    this.answers.push({ kind: 'reply', reply: { chunks, stopReason, stalls: ending === 'stall' } });
+  reply(
+    chunks: string[],
+    ending: 'end_turn' | 'max_tokens' | 'stall' | 'overload' = 'end_turn',
+  ): void {
+    const stopReason = ending === 'max_tokens' ? ending : 'end_turn';
+    const after = ending === 'stall' || ending === 'overload' ? ending : 'end';
+    this.answers.push({ kind: 'reply', reply: { chunks, stopReason, after } });
   }
 
   /** Claude writes this value as JSON, as a structured answer. */
@@ -94,7 +108,7 @@ export class FakeClaude {
   refuse(): void {
     this.answers.push({
       kind: 'reply',
-      reply: { chunks: [], stopReason: 'refusal', stalls: false },
+      reply: { chunks: [], stopReason: 'refusal', after: 'end' },
     });
   }
 
@@ -114,8 +128,7 @@ export class FakeClaude {
     if (url.hostname !== ANTHROPIC_HOST || url.pathname !== MESSAGES_PATH) {
       throw new Error(`The fake Claude has no answer for ${url.href}`);
     }
-    const text = String(init?.body);
-    const body: unknown = JSON.parse(text);
+    const { text, body } = requestOf(init);
     const signal = init?.signal ?? undefined;
     this.requests.push({ body, headers: new Headers(init?.headers), signal });
     const answer = this.answers.shift();
@@ -128,16 +141,20 @@ export class FakeClaude {
   };
 
   /**
-   * Answers the requests to Claude made through the global `fetch`, the others going out as usual,
-   * until the returned function restores it. The SDK client takes `globalThis.fetch` when it is
-   * constructed, not at each request: install the fake before creating the client.
+   * Answers the requests to Claude made through the global `fetch`, until the returned function
+   * restores it: all of them, or only those read as a stream. The others go on to the `fetch`
+   * found at install, which another fake may answer. The SDK client takes `globalThis.fetch` when
+   * it is constructed, not at each request: install the fake before creating the client.
    */
-  install(): () => void {
-    const realFetch = globalThis.fetch;
+  install(requests: 'all' | 'streamed' = 'all'): () => void {
+    const previousFetch = globalThis.fetch;
+    const answers = (input: string | URL | Request, init: RequestInit | undefined) =>
+      urlOf(input).hostname === ANTHROPIC_HOST &&
+      (requests === 'all' || requestSchema.parse(requestOf(init).body).stream === true);
     globalThis.fetch = (input, init) =>
-      urlOf(input).hostname === ANTHROPIC_HOST ? this.fetch(input, init) : realFetch(input, init);
+      answers(input, init) ? this.fetch(input, init) : previousFetch(input, init);
     return () => {
-      globalThis.fetch = realFetch;
+      globalThis.fetch = previousFetch;
     };
   }
 }

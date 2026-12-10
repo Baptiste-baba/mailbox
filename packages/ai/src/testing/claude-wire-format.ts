@@ -2,8 +2,11 @@
 export type ScriptedReply = {
   chunks: string[];
   stopReason: 'end_turn' | 'max_tokens' | 'refusal';
-  /** Keeps writing after the chunks, until the request is cut. */
-  stalls: boolean;
+  /**
+   * What follows the chunks: the end of the answer, more writing until the request is cut, or an
+   * overload that the API reports in the middle of the stream.
+   */
+  after: 'end' | 'stall' | 'overload';
 };
 
 /** The model asked for, which signs the answer, and the size of the request. */
@@ -12,6 +15,8 @@ export type ReplyContext = { model: string; inputTokens: number };
 // The thinking of these models comes back empty, with only its signature.
 const THINKING_BLOCK = { type: 'thinking', thinking: '', signature: 'fake-signature' };
 const REFUSAL_DETAILS = { type: 'refusal', category: null, explanation: null };
+/** The type of error of an overloaded API, given in a stream or as a 529. */
+export const OVERLOAD = 'overloaded_error';
 
 function outputTokens(reply: ScriptedReply): number {
   return Math.ceil(reply.chunks.join('').length / 4);
@@ -63,16 +68,19 @@ function contentEvents(reply: ScriptedReply): string[] {
       event('content_block_delta', { index: 1, delta: { type: 'text_delta', text } }),
     ),
   ];
-  return reply.stalls ? events : [...events, event('content_block_stop', { index: 1 })];
+  return reply.after === 'end' ? [...events, event('content_block_stop', { index: 1 })] : events;
 }
 
-/** The server-sent events of a streamed answer, up to where Claude stops or stalls. */
+/** The server-sent events of a streamed answer, up to where Claude stops, stalls or breaks off. */
 export function streamEvents(reply: ScriptedReply, context: ReplyContext): string[] {
   const events = [
     event('message_start', { message: message(context, [], null) }),
     ...contentEvents(reply),
   ];
-  if (reply.stalls) return events;
+  if (reply.after === 'stall') return events;
+  if (reply.after === 'overload') {
+    return [...events, event('error', errorBody(OVERLOAD, undefined))];
+  }
   const { stop_reason, stop_details } = message(context, [], reply);
   return [
     ...events,

@@ -5,7 +5,7 @@ import type {
 } from '@anthropic-ai/sdk/resources/beta/messages';
 import { callFailure, callSignal } from '../claude/call-deadline.ts';
 import type { ClaudeDeps } from '../claude/claude-deps.ts';
-import { type CallOutcome, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
+import { type CallEnd, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
 import { messageParams } from '../claude/message-params.ts';
 import {
   CONVERSATION_SUMMARY,
@@ -58,20 +58,20 @@ async function* streamOnce(
   const stream = deps.claude.beta.messages.stream(params, { signal: call.signal });
   let answer: BetaMessage | undefined;
   // Stays so when the reader stops reading before the end: leaving the stream cuts the call.
-  let outcome: CallOutcome = 'aborted';
+  let end: CallEnd = { outcome: 'aborted' };
   try {
     const text = yield* draftsOf(stream);
     answer = await stream.finalMessage();
     const result = outcomeOf(answer, text);
-    outcome = result.outcome;
+    end = { outcome: result.outcome };
     return result;
   } catch (error) {
     const failure = callFailure(error, call);
-    outcome = failure.outcome;
+    end = failure.end;
     throw failure.error;
   } finally {
     const served = answer ?? stream.currentMessage;
-    logClaudeCall(deps.logger, claudeCallRecord(CONVERSATION_SUMMARY, served, startedAt, outcome));
+    logClaudeCall(deps.logger, claudeCallRecord(CONVERSATION_SUMMARY, served, startedAt, end));
   }
 }
 

@@ -93,7 +93,32 @@ describe('summarizeMessages when the call is cut', () => {
 
     await expect(late).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
     expect(logLines.map((line) => JSON.parse(line))).toEqual([
-      expect.objectContaining({ outcome: 'failed' }),
+      expect.objectContaining({
+        outcome: 'failed',
+        failure: { error: 'deadline', status: null, type: null, errorCode: null },
+      }),
+    ]);
+  });
+});
+
+describe('summarizeMessages when the call fails', () => {
+  it('logs why, with the status and type of error the API gave', async () => {
+    const { fake, deps, logLines } = claudeUnderTest();
+    fake.fail(529, 'overloaded_error');
+
+    await expect(summarizeMessages(deps, INPUT, signal)).rejects.toMatchObject({
+      code: 'AI_UNAVAILABLE',
+    });
+    expect(logLines.map((line) => JSON.parse(line))).toEqual([
+      expect.objectContaining({
+        outcome: 'failed',
+        failure: {
+          error: 'OverloadedError',
+          status: 529,
+          type: 'overloaded_error',
+          errorCode: null,
+        },
+      }),
     ]);
   });
 });
