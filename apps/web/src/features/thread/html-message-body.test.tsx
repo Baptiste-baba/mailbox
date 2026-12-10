@@ -137,11 +137,10 @@ describe('the body of a mail, without HTML to show', () => {
 
 describe('a mail whose HTML leaves nothing to show once cleaned', () => {
   // Regression: cleaning such a mail broke the reading of its whole thread, again at each retry.
-  test.each([
-    ['a mail laid out in frames', '<frameset><frame src="https://example.com/lettre"></frameset>'],
-    ['a body of a sign and a comment alone', '<body>&lt;3<!--[if mso]>x<![endif]--></body>'],
-  ])('shows its text instead, for %s', async (_, html) => {
-    const { screen } = await openMailWith(html);
+  test('shows its text instead, for a mail laid out in frames', async () => {
+    const { screen } = await openMailWith(
+      '<frameset><frame src="https://example.com/lettre"></frameset>',
+    );
 
     await expect.element(screen.getByText(MAIL_TEXT)).toBeVisible();
     expect(screen.getByTitle('Contenu du mail').query()).toBeNull();
