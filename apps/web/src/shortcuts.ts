@@ -20,7 +20,8 @@ export type ShortcutId =
   | 'archive'
   | 'snooze'
   | 'translate'
-  | 'reply';
+  | 'reply'
+  | 'back';
 
 interface Shortcut {
   /** As shown next to its action. */
@@ -56,4 +57,5 @@ export const shortcuts: Record<ShortcutId, Shortcut> = {
   snooze: { label: 'H' },
   translate: { label: 'T' },
   reply: { label: 'R' },
+  back: { label: 'Échap', key: 'Escape' },
 };

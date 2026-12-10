@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { fakeApi, serverError } from '../../testing/fake-api.ts';
 import { fakeThreads } from '../../testing/fake-threads.ts';
 import { renderApp } from '../../testing/render-app.tsx';
@@ -43,6 +43,19 @@ describe('settings on a phone', () => {
     await page.viewport(1440, 900);
 
     await expect.poll(() => screen.getByRole('button', { name: 'Retour' }).query()).toBeNull();
+  });
+});
+
+describe('settings on a phone, from the keyboard', () => {
+  test('go back with Escape', async () => {
+    fakeThreads(3);
+    await page.viewport(390, 844);
+    const { screen, router } = await renderApp('/settings');
+    await expect.element(screen.getByRole('heading', { name: 'Réglages' })).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.poll(() => router.state.location.pathname).toBe('/inbox');
   });
 });
 
