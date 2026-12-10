@@ -21,13 +21,15 @@ export interface CleanMail {
  * Cleans the HTML of a mail of anything that runs, such as scripts and event handlers, or leads
  * to code, such as `javascript:` links; its markup and styles stay. The nodes come back as they
  * are, never written out to be read again, which could bring back what was removed.
+ * @returns Null when no body is left to show: a mail laid out in frames, or whose body the
+ * cleaning removed, as it does an element of text and comments alone where the text holds a `<`.
  */
-export function sanitizeMailHtml(html: string): CleanMail {
+export function sanitizeMailHtml(html: string): CleanMail | null {
   // The whole document: its html element, with the head that holds the styles of the mail.
   const root = purifier.sanitize(html, { WHOLE_DOCUMENT: true, RETURN_DOM: true });
   const body = root instanceof Element ? root.querySelector('body') : null;
   if (!(root instanceof Element) || body === null) {
-    throw new Error('A cleaned mail has no body');
+    return null;
   }
   return { styles: [...root.querySelectorAll<HTMLStyleElement>('head style')], body };
 }
