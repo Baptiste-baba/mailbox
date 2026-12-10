@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { fakeApi } from '../testing/fake-api.ts';
 import { fakeThreads } from '../testing/fake-threads.ts';
 import { type AppScreen, renderApp } from '../testing/render-app.tsx';
+import { personalMailbox } from '../testing/test-mailboxes.ts';
 import { threadListScroller } from '../testing/thread-list-scroller.ts';
 import { emulateTouchScreen, smallTouchTargets } from '../testing/touch-screen.ts';
 
@@ -61,14 +63,6 @@ describe('touch targets on a phone', () => {
     expect(await smallTouchTargets()).toEqual([]);
   });
 
-  test('are 44 px or more in the menu', async () => {
-    const screen = await openWithFinger('/inbox', PHONE);
-    await screen.getByRole('button', { name: 'Ouvrir le menu' }).click();
-    await expect.element(screen.getByRole('button', { name: 'Gérer' })).toBeVisible();
-
-    expect(await smallTouchTargets()).toEqual([]);
-  });
-
   test('are 44 px or more on a new mail with a recipient, and its link', async () => {
     const screen = await openWithFinger('/inbox/new', PHONE);
     await screen.getByRole('textbox', { name: 'À' }).click();
@@ -78,6 +72,31 @@ describe('touch targets on a phone', () => {
 
     await screen.getByRole('button', { name: 'Lien' }).click();
     await expect.element(screen.getByRole('textbox', { name: 'Adresse' })).toBeVisible();
+    expect(await smallTouchTargets()).toEqual([]);
+  });
+});
+
+describe('touch targets in the menu of a phone', () => {
+  test('are 44 px or more in the menu', async () => {
+    const screen = await openWithFinger('/inbox', PHONE);
+    await screen.getByRole('button', { name: 'Ouvrir le menu' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Gérer' })).toBeVisible();
+
+    expect(await smallTouchTargets()).toEqual([]);
+  });
+
+  test('are 44 px or more in the menu, on a mailbox to reconnect', async () => {
+    await emulateTouchScreen(true);
+    fakeApi({
+      mailboxes: () => ({ mailboxes: [{ ...personalMailbox, status: 'reconnectRequired' }] }),
+    });
+    await page.viewport(...PHONE);
+    const { screen } = await renderApp('/inbox');
+    await screen.getByRole('button', { name: 'Ouvrir le menu' }).click();
+    await expect
+      .element(screen.getByRole('link', { name: 'Reconnecter la boîte « Perso »' }))
+      .toBeVisible();
+
     expect(await smallTouchTargets()).toEqual([]);
   });
 });

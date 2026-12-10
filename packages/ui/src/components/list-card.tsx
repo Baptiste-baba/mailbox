@@ -54,20 +54,20 @@ interface ListRowProps {
   title: string;
   /** Under the title: the details of the item, one line each. */
   children: ReactNode;
-  /** After the text, such as a status and the actions on the item. */
+  /** After the text, or under it on a phone, such as the actions on the item. */
   trailing: ReactNode;
 }
 
-/** The row of an item in a `ListCard`. */
+/** The row of an item in a `ListCard`. On a phone, the actions go under the text: it keeps the width. */
 export function ListRow({ leading, title, children, trailing }: ListRowProps) {
   return (
-    <li className="flex items-center gap-4 py-4 pr-4 pl-6">
-      <span className="grid size-4.5 flex-none place-items-center text-ink-2">{leading}</span>
-      <div className="flex min-w-0 flex-1 flex-col">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 py-4 pr-4 pl-6 phone:grid-cols-[auto_minmax(0,1fr)] phone:gap-y-1">
+      <span className="grid size-4.5 place-items-center text-ink-2">{leading}</span>
+      <div className="flex flex-col">
         <span className="truncate text-base font-medium text-ink">{title}</span>
         {children}
       </div>
-      {trailing}
+      <div className="flex items-center gap-4 phone:col-start-2">{trailing}</div>
     </li>
   );
 }

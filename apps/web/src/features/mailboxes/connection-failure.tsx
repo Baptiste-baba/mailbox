@@ -43,7 +43,8 @@ export function ConnectionFailure({ failure }: { failure: ConnectionFailureMessa
               </h1>
               <p className="text-body text-ink-2">{failure.message}</p>
               {failure.providerDetail !== undefined && (
-                <p className="text-caption text-ink-2">
+                // What Google says may hold a long address: it breaks anywhere to stay on screen.
+                <p className="text-caption wrap-anywhere text-ink-2">
                   {fr.mailboxes.providerDetail(failure.providerDetail)}
                 </p>
               )}
