@@ -1,4 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises';
+import type { LogLevel } from '@mailbox/config';
 import { type Database, mailbox, message } from '@mailbox/db';
 import { eq, sql } from 'drizzle-orm';
 import type { PgBoss } from 'pg-boss';
@@ -6,7 +7,7 @@ import { pino } from 'pino';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createWorkerLogger } from '../../src/create-worker-logger.ts';
 import { createJobQueue } from '../../src/job-queue.ts';
-import { registerMailboxSyncJobs } from '../../src/sync/mailbox-sync-jobs.ts';
+import { MAILBOX_COPY_QUEUE, registerMailboxSyncJobs } from '../../src/sync/mailbox-sync-jobs.ts';
 import { ReadPace } from '../../src/sync/read-pace.ts';
 import { FakeProvider } from './fake-provider.ts';
 import {
@@ -47,6 +48,24 @@ afterEach(async () => {
   await jobQueue.stop({ graceful: false });
   await database.$client.end();
 });
+
+/** A logger at the given level whose lines are kept, to read what the worker says. */
+function keptLog(level: LogLevel) {
+  const lines: string[] = [];
+  return { lines, logger: createWorkerLogger(level, { write: (line) => void lines.push(line) }) };
+}
+
+/**
+ * A mailbox of two mails read one a minute: its copy waits for the second, long enough for the
+ * worker to stop or its job to run out of time. What the worker says of it is kept.
+ */
+function slowCopy() {
+  const provider = new FakeProvider();
+  provider.mails = ['m2', 'm1'].map((id) => testMail(id));
+  const { lines, logger } = keptLog('info');
+  const context = { ...testSyncContext(database, provider), logger, pace: new ReadPace(60_000) };
+  return { context, lines };
+}
 
 describe('the copy of the mailboxes, in the background', { timeout: 40_000 }, () => {
   it('copies a connected mailbox down to its oldest mail, a page calling for the next', async () => {
@@ -107,8 +126,7 @@ describe('a mailbox job that fails, in the background', { timeout: 40_000 }, () 
     await insertTestMailbox(database);
     // The mailbox is removed while its copy reads a mail: storing that mail fails.
     provider.beforeRead = () => resetMailTables(database);
-    const lines: string[] = [];
-    const logger = createWorkerLogger('error', { write: (line) => void lines.push(line) });
+    const { lines, logger } = keptLog('error');
 
     await registerMailboxSyncJobs(jobQueue, { ...testSyncContext(database, provider), logger });
 
@@ -131,20 +149,10 @@ describe('a mailbox job that fails, in the background', { timeout: 40_000 }, () 
 describe('a mailbox job the worker stops', { timeout: 40_000 }, () => {
   // Regression: every restart of the worker was told as a failure to read the mailbox.
   it('tells no failure of the mailbox', async () => {
-    const provider = new FakeProvider();
-    provider.mails = ['m2', 'm1'].map((id) => testMail(id));
     const mailboxId = await insertTestMailbox(database);
-    const lines: string[] = [];
-    const logger = createWorkerLogger('info', { write: (line) => void lines.push(line) });
+    const { context, lines } = slowCopy();
     const stopping = new AbortController();
-    // One read a minute: the copy waits for its second mail when the worker stops.
-    const context = {
-      ...testSyncContext(database, provider),
-      logger,
-      pace: new ReadPace(60_000),
-      stopping: stopping.signal,
-    };
-    await registerMailboxSyncJobs(jobQueue, context);
+    await registerMailboxSyncJobs(jobQueue, { ...context, stopping: stopping.signal });
     await expect
       .poll(async () => (await database.select().from(message)).length, { timeout: COPY_WAIT_MS })
       .toBe(1);
@@ -161,20 +169,14 @@ describe('a mailbox job the worker stops', { timeout: 40_000 }, () => {
 describe('a mailbox job the queue gives up on, past its time', { timeout: 40_000 }, () => {
   // Regression: told as a stop of the worker, a job that never ended in time went unseen.
   it('tells the failure of the mailbox', async () => {
-    const provider = new FakeProvider();
-    provider.mails = ['m2', 'm1'].map((id) => testMail(id));
     // Waiting for its user to sign in again, the mailbox gets no job as the worker starts: its
     // copy is the job sent below, given a second.
     const mailboxId = await insertTestMailbox(database, { status: 'reconnect_required' });
-    const lines: string[] = [];
-    const logger = createWorkerLogger('info', { write: (line) => void lines.push(line) });
-    // One read a minute: the copy waits for its second mail past the second its job is given.
-    const context = { ...testSyncContext(database, provider), logger, pace: new ReadPace(60_000) };
+    const { context, lines } = slowCopy();
     await registerMailboxSyncJobs(jobQueue, context);
     await database.update(mailbox).set({ status: 'connected' });
 
-    // The queue of the copy, named as the worker names it.
-    await jobQueue.send('mailbox-copy', { mailboxId }, { expireInSeconds: 1 });
+    await jobQueue.send(MAILBOX_COPY_QUEUE, { mailboxId }, { expireInSeconds: 1 });
 
     const failingSince = async () => (await storedMailbox(database, mailboxId))?.syncFailingSince;
     await expect.poll(failingSince, { timeout: COPY_WAIT_MS }).toBeInstanceOf(Date);

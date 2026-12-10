@@ -1,10 +1,15 @@
 import { joinClassNames } from '../join-class-names.ts';
 import { Button } from './button.tsx';
 
+/** What the user can do about a message, such as trying again. */
+export interface MessageAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface StateMessageProps {
   message: string;
-  /** What the user can do about it, such as trying again. */
-  action?: { label: string; onClick: () => void } | undefined;
+  action?: MessageAction | undefined;
   /** `block` stands in for a whole area; `inline` fits in a line, such as the end of a list. */
   layout?: 'block' | 'inline';
   className?: string;

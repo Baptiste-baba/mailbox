@@ -1,13 +1,13 @@
 import { Fragment, type ReactNode } from 'react';
 import { Card } from './card.tsx';
 import { Skeleton } from './skeleton.tsx';
-import { StateMessage } from './state-message.tsx';
+import { type MessageAction, StateMessage } from './state-message.tsx';
 
 interface ListCardProps<Item extends { id: string }> {
   /** The items, once they came: until then, rows in their shape hold their place. */
   items: readonly Item[] | undefined;
   /** Why the items could not come, and how to ask for them again: shown in place of the rows. */
-  error: { message: string; action: { label: string; onClick: () => void } } | undefined;
+  error: { message: string; action: MessageAction } | undefined;
   /** What the card says when there is no item. */
   emptyMessage: string;
   /** The row of an item: a `ListRow`. */

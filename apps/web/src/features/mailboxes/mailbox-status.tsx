@@ -18,9 +18,9 @@ function upToDateText(checkedAt: string | null, now: Date): string {
   }
   const time = formatTime(new Date(checkedAt));
   const day = formatDayPhrase(checkedAt, now);
-  return day === fr.dates.today
-    ? fr.mailboxes.upToDateCheckedToday(time)
-    : fr.mailboxes.upToDateCheckedOn(day, time);
+  const checked =
+    day === fr.dates.today ? fr.mailboxes.checkedToday(time) : fr.mailboxes.checkedOn(day, time);
+  return fr.mailboxes.statusWithDetail(fr.mailboxes.upToDate, checked);
 }
 
 function interruptionText({ reason, since }: Interrupted, now: Date): string {
@@ -42,7 +42,7 @@ export function MailboxStatus({ mailbox, now }: { mailbox: MailboxSummary; now: 
   if (mailbox.status === 'reconnectRequired') {
     return (
       <Problem
-        text={fr.mailboxes.statusBecause(
+        text={fr.mailboxes.statusWithDetail(
           fr.mailboxes.reconnectRequired,
           fr.mailboxes.reconnectReason,
         )}
@@ -60,7 +60,10 @@ export function MailboxStatus({ mailbox, now }: { mailbox: MailboxSummary; now: 
     case 'interrupted':
       return (
         <Problem
-          text={fr.mailboxes.statusBecause(fr.common.syncInterrupted, interruptionText(sync, now))}
+          text={fr.mailboxes.statusWithDetail(
+            fr.common.syncInterrupted,
+            interruptionText(sync, now),
+          )}
         />
       );
   }
@@ -76,8 +79,14 @@ function CopyProgress({ sync }: { sync: Copying }) {
     <div className="flex flex-col gap-2 pt-0.5">
       <span className="text-small text-ink-2">
         {sync.totalCount === null
-          ? fr.mailboxes.copyStarting
-          : fr.mailboxes.copying(counts.format(sync.copiedCount), counts.format(sync.totalCount))}
+          ? fr.mailboxes.copying
+          : fr.mailboxes.statusWithDetail(
+              fr.mailboxes.copying,
+              fr.mailboxes.copiedCount(
+                counts.format(sync.copiedCount),
+                counts.format(sync.totalCount),
+              ),
+            )}
       </span>
       {sync.totalCount !== null && sync.totalCount > 0 && (
         <ProgressBar

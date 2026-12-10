@@ -3,17 +3,8 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { apiUrl } from './fetch-api.ts';
 import { mailboxesQuery } from './mailboxes-query.ts';
-import { MESSAGE_BODY_KEY } from './message-body-query.ts';
 import { threadPagesShowing } from './thread-pages-query.ts';
 import { threadsOf } from './thread-query.ts';
-
-/** Reads again whatever the server may have changed meanwhile: all but the bodies of mail. */
-function readEverythingAgain(queryClient: QueryClient): Promise<void> {
-  // A mail never changes: its body, maybe large, is not downloaded again.
-  return queryClient.invalidateQueries({
-    predicate: (query) => query.queryKey[0] !== MESSAGE_BODY_KEY,
-  });
-}
 
 /** Reads again, from the api, what the app shows that the event says changed. */
 async function follow(queryClient: QueryClient, event: ServerEvent): Promise<void> {
@@ -25,7 +16,7 @@ async function follow(queryClient: QueryClient, event: ServerEvent): Promise<voi
       ),
     ]);
   } else if (event.type === 'resync') {
-    await readEverythingAgain(queryClient);
+    await queryClient.invalidateQueries();
   }
 }
 
@@ -60,7 +51,7 @@ function listenToServerEvents(queryClient: QueryClient): () => void {
       delayMs = FIRST_REOPENING_DELAY_MS;
       if (lost) {
         lost = false;
-        void readEverythingAgain(queryClient);
+        void queryClient.invalidateQueries();
       }
     };
   };

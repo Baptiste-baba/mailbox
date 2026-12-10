@@ -11,9 +11,7 @@ import {
   StateMessage,
 } from '@mailbox/ui';
 import { FileTextIcon, ReplyIcon } from 'lucide-react';
-import { CatalogSection, SampleName } from './catalog-section.tsx';
-
-const noop = () => undefined;
+import { CatalogSection, noop, SampleName } from './catalog-section.tsx';
 
 export function SurfacesSection() {
   return (
