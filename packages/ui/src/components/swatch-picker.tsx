@@ -19,7 +19,8 @@ interface SwatchPickerProps {
 
 /**
  * The choice of a palette colour, in the shape of a text field: its label and the name of the
- * chosen colour on the left, one round swatch per colour on the right. Native radio buttons carry
+ * chosen colour on the left, one round swatch per colour on the right. Under a finger the swatches
+ * grow: on a phone, they then take a line of their own, under the name. Native radio buttons carry
  * it, so that arrow keys and screen readers work as everywhere else.
  */
 export function SwatchPicker({ label, options, value, onChange, className }: SwatchPickerProps) {
@@ -31,7 +32,7 @@ export function SwatchPicker({ label, options, value, onChange, className }: Swa
       role="radiogroup"
       aria-labelledby={labelId}
       className={joinClassNames(
-        'flex h-14.5 items-center justify-between gap-4 rounded-md bg-field pr-3 pl-4',
+        'flex h-14.5 items-center justify-between gap-4 rounded-md bg-field pr-3 pl-4 phone:touch:h-auto phone:touch:flex-col phone:touch:items-start phone:touch:gap-1 phone:touch:pt-2.5 phone:touch:pb-1',
         className,
       )}
     >
@@ -44,7 +45,8 @@ export function SwatchPicker({ label, options, value, onChange, className }: Swa
           {chosen?.label}
         </span>
       </div>
-      <div className="flex flex-none items-center">
+      {/* The first swatch lines up with the name, its target reaching into the margin. */}
+      <div className="flex flex-none items-center phone:touch:-ml-3">
         {options.map((option) => (
           <label
             key={option.color}

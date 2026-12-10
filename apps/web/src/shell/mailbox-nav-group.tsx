@@ -110,7 +110,8 @@ function MailboxLink({ mailbox }: { mailbox: MailboxSummary }) {
           <Link
             to="/settings"
             aria-label={fr.mailboxes.reconnectMailbox(mailbox.name)}
-            className="rounded-full hover:underline"
+            // Under a finger, the target grows to 44 px into the room around it: the chip stays put.
+            className="flex rounded-full hover:underline touch:-my-2.5 touch:py-2.5"
           >
             <Chip tone="warn">{fr.common.reconnect}</Chip>
           </Link>
