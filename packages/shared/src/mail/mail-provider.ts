@@ -109,7 +109,8 @@ export interface MailProvider {
   readMailboxState(accessToken: string): Promise<ProviderMailboxState>;
 
   /**
-   * Some of what changed in the mailbox since a cursor, and the cursor to ask for the rest with.
+   * Some of what changed in the mailbox since a cursor, a page of it, and the cursor to ask for
+   * what follows with.
    * Null when the provider no longer keeps what happened since that cursor: only copying the
    * mailbox again tells what it holds.
    * @throws AppError MAIL_PROVIDER_UNAVAILABLE when the provider cannot be reached or refuses.

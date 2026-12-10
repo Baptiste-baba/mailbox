@@ -5,11 +5,6 @@ import { refreshMessage } from './refresh-message.ts';
 import { storeFolders } from './store-folders.ts';
 import type { SyncContext } from './sync-context.ts';
 
-/**
- * How long a run reads changed mails; the queue gives its job twice that, which it then ends well
- * within. The next run, a minute later, goes on.
- */
-export const READING_TIME_MS = 5 * 60 * 1000;
 /** Mails noted in one statement: one action may change more than a statement takes. */
 const NOTED_AT_ONCE = 1000;
 
@@ -73,8 +68,9 @@ async function nextToRefresh(database: Database, mailboxId: string): Promise<str
 }
 
 /**
- * Reads again the mails noted for a mailbox, at the pace the provider allows, for a few minutes
- * at most. Each is forgotten once stored: a run that stops or fails leaves the others noted.
+ * Reads again the mails noted for a mailbox, at the pace the provider allows, until the time
+ * given. Each is forgotten once stored: a run that stops or fails leaves the others noted.
+ * @param readUntil When to stop reading, as `Date.now()` tells it.
  * @param signal Stops the reading between two mails, when the queue ends the job.
  * @throws AppError MAIL_PROVIDER_UNAVAILABLE
  */
@@ -82,9 +78,9 @@ export async function refreshNotedMessages(
   context: SyncContext,
   access: MailboxAccess,
   mailboxId: string,
+  readUntil: number,
   signal: AbortSignal,
 ): Promise<RefreshOutcome> {
-  const readUntil = Date.now() + READING_TIME_MS;
   let next = await nextToRefresh(context.database, mailboxId);
   if (next !== undefined) {
     // A changed mail may be filed in a folder created since the folders were last stored.

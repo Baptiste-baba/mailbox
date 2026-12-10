@@ -62,6 +62,7 @@ describe('listing what changed in a Gmail mailbox', () => {
       changedMessageIds: ['message-1', 'message-2'],
       goneMessageIds: [],
       nextCursor: '8430',
+      moreFollow: false,
     });
     expect(urlAsked()).toBe(`${API}/history?startHistoryId=8421&maxResults=100`);
   });
@@ -73,12 +74,13 @@ describe('listing what changed in a Gmail mailbox', () => {
       changedMessageIds: [],
       goneMessageIds: [],
       nextCursor: '8430',
+      moreFollow: false,
     });
   });
 });
 
 describe('listing what changed in a Gmail mailbox, page after page', () => {
-  it('stops at the last record read when more follow', async () => {
+  it('stops at the last record read, and tells when more follow', async () => {
     fetchMock.mockResolvedValueOnce(
       Response.json({
         history: [record('8422', 'message-1'), record('8425', 'message-2')],
@@ -90,6 +92,7 @@ describe('listing what changed in a Gmail mailbox, page after page', () => {
     const changes = await provider.listChanges('the-access-token', '8421');
 
     expect(changes?.nextCursor).toBe('8425');
+    expect(changes?.moreFollow).toBe(true);
   });
 
   // Regression: a page without records that announced more moved the cursor past them all.
@@ -110,6 +113,7 @@ describe('listing what changed in a Gmail mailbox, page after page', () => {
       changedMessageIds: ['message-1'],
       goneMessageIds: [],
       nextCursor: '8422',
+      moreFollow: true,
     });
     expect(String(fetchMock.mock.calls[1]?.[0])).toBe(
       `${API}/history?startHistoryId=8421&maxResults=100&pageToken=the-next-page`,

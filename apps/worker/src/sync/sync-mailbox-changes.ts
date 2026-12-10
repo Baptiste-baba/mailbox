@@ -8,7 +8,7 @@ import {
   type RefreshOutcome,
   refreshNotedMessages,
 } from './messages-to-refresh.ts';
-import { openMailboxAccess } from './open-mailbox-access.ts';
+import { type MailboxAccess, openMailboxAccess } from './open-mailbox-access.ts';
 import { removeMessage } from './remove-message.ts';
 import type { SyncContext } from './sync-context.ts';
 import { syncSucceeded, syncWentOn } from './sync-health.ts';
@@ -77,13 +77,56 @@ async function rememberHowReadingWent(
 }
 
 /**
+ * How long a run takes in changes and reads changed mails; the queue gives its job twice that,
+ * which it then ends well within. The next run, a minute later, goes on.
+ */
+export const RUN_TIME_MS = 5 * 60 * 1000;
+
+/** How many mails a run was told changed, and gone. */
+interface TakenIn {
+  changed: number;
+  gone: number;
+}
+
+/**
+ * Takes in what changed since the mailbox was last read, page after page, until no change follows
+ * or the time given is up: a mail come after an action on many is noted in the same run.
+ * @returns Null when the provider no longer keeps what changed since the mailbox was last read.
+ */
+async function takeInAllChanges(
+  context: SyncContext,
+  access: MailboxAccess,
+  stored: { id: string; syncCursor: string },
+  until: number,
+  signal: AbortSignal,
+): Promise<TakenIn | null> {
+  const takenIn = { changed: 0, gone: 0 };
+  let cursor = stored.syncCursor;
+  let changes: ProviderChanges | null;
+  do {
+    signal.throwIfAborted();
+    changes = await access.provider.listChanges(access.accessToken, cursor);
+    if (changes === null) {
+      return null;
+    }
+    await takeInChanges(context, stored.id, changes);
+    takenIn.changed += changes.changedMessageIds.length;
+    takenIn.gone += changes.goneMessageIds.length;
+    cursor = changes.nextCursor;
+  } while (changes.moreFollow && Date.now() < until);
+  return takenIn;
+}
+
+/**
  * Brings a mailbox in line with what changed at its provider since it was last read: new mails,
- * mails read or unread, archived, filed, deleted. Where the reading of changes stands moves on at
- * once; each changed mail is noted, then read again, a few minutes of them a run. A run that
- * fails or stops leaves the mails it did not read noted for the next.
+ * mails read or unread, archived, filed, deleted. All that changed is taken in first, where the
+ * reading of changes stands moving on with each page; each changed mail is noted, then read again,
+ * the latest first, for a few minutes a run. A run that fails or stops leaves the mails it did not
+ * read noted for the next.
  * There is nothing to do for a mailbox removed, waiting for its user to sign in again, or whose
  * copy has not started.
- * @param signal Stops the run between two mails, when the queue ends the job.
+ * @param signal Stops the run between two pages of changes or two mails, when the queue ends the
+ * job.
  * @throws AppError MAIL_PROVIDER_UNAVAILABLE
  * @throws AppError MAIL_PROVIDER_NOT_CONFIGURED
  */
@@ -93,6 +136,7 @@ export async function syncMailboxChanges(
   signal: AbortSignal,
 ): Promise<void> {
   const startedAt = Date.now();
+  const until = startedAt + RUN_TIME_MS;
   const [stored] = await context.database
     .select()
     .from(mailbox)
@@ -107,25 +151,19 @@ export async function syncMailboxChanges(
   if (stored?.syncCursor == null || access === undefined) {
     return;
   }
-  const changes = await access.provider.listChanges(access.accessToken, stored.syncCursor);
-  if (changes === null) {
+  const readFrom = { id: stored.id, syncCursor: stored.syncCursor };
+  const takenIn = await takeInAllChanges(context, access, readFrom, until, signal);
+  if (takenIn === null) {
     await startCopyOver(context, mailboxId);
     return;
   }
-  await takeInChanges(context, mailboxId, changes);
-  const outcome = await refreshNotedMessages(context, access, mailboxId, signal);
+  const outcome = await refreshNotedMessages(context, access, mailboxId, until, signal);
   await rememberHowReadingWent(context, stored, outcome);
-  const { changedMessageIds: changed, goneMessageIds: gone } = changes;
-  if (changed.length + gone.length + outcome.readCount > 0) {
+  if (takenIn.changed + takenIn.gone + outcome.readCount > 0) {
+    const { readCount: read, allRead } = outcome;
+    const durationMs = Date.now() - startedAt;
     context.logger.info(
-      {
-        mailboxId,
-        changed: changed.length,
-        gone: gone.length,
-        read: outcome.readCount,
-        allRead: outcome.allRead,
-        durationMs: Date.now() - startedAt,
-      },
+      { mailboxId, ...takenIn, read, allRead, durationMs },
       'Mailbox changes stored',
     );
   }
