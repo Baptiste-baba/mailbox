@@ -26,6 +26,8 @@ export class FakeProvider implements MailProvider {
    * changes were told so far.
    */
   changes: { providerMessageId: string; gone: boolean }[] = [];
+  /** How many changes a page of them tells: all of them, unless told otherwise. */
+  changesPerPage = Number.POSITIVE_INFINITY;
   /** Ids of the mails read, in order. */
   readIds: string[] = [];
   /** Page tokens asked for, in order. */
@@ -40,6 +42,8 @@ export class FakeProvider implements MailProvider {
   goneOnceListed = new Set<string>();
   /** Runs before each mail is read: what happens meanwhile, at the provider or in the app. */
   beforeRead: (() => Promise<void>) | undefined;
+  /** Runs before each page of changes is told: what happens meanwhile. */
+  beforeChanges: (() => void) | undefined;
   /** Runs while an access is renewed: what happens meanwhile in the app. */
   duringRenewal: (() => Promise<void>) | undefined;
   /** Page tokens the provider no longer knows. */
@@ -108,19 +112,24 @@ export class FakeProvider implements MailProvider {
   }
 
   listChanges(_accessToken: string, cursor: string) {
+    this.beforeChanges?.();
     if (Number(cursor) < this.oldestCursorKept) {
       return Promise.resolve(null);
     }
+    const end = Math.min(Number(cursor) + this.changesPerPage, this.changes.length);
     // The latest change of a mail says what it became.
     const latest = new Map(
-      this.changes.slice(Number(cursor)).map((change) => [change.providerMessageId, change.gone]),
+      this.changes
+        .slice(Number(cursor), end)
+        .map((change) => [change.providerMessageId, change.gone]),
     );
     const told = (gone: boolean) =>
       [...latest].filter(([, isGone]) => isGone === gone).map(([id]) => id);
     return Promise.resolve({
       changedMessageIds: told(false),
       goneMessageIds: told(true),
-      nextCursor: String(this.changes.length),
+      nextCursor: String(end),
+      moreFollow: end < this.changes.length,
     });
   }
 

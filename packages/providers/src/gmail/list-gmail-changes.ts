@@ -3,10 +3,7 @@ import * as z from 'zod';
 import { askGmailIfThere } from './ask-gmail.ts';
 import { gmailHistoryRecordSchema, sortGmailChanges } from './sort-gmail-changes.ts';
 
-/**
- * As many changes as a mailbox can be read mails in about a minute: a changed mail is read again,
- * at the pace Gmail allows.
- */
+/** Records asked for in a page of history: as many as Gmail gives unless told otherwise. */
 const PAGE_SIZE = 100;
 
 const gmailHistorySchema = z.object({
@@ -51,8 +48,9 @@ export async function listGmailChanges(
     return null;
   }
   const records = page.history ?? [];
+  const moreFollow = page.nextPageToken !== undefined;
   // More records follow: they are asked for from the last one read, not with the page token, so
   // that a cursor alone always tells where the reading stands.
-  const lastRead = page.nextPageToken === undefined ? undefined : records.at(-1)?.id;
-  return { ...sortGmailChanges(records), nextCursor: lastRead ?? page.historyId };
+  const lastRead = moreFollow ? records.at(-1)?.id : undefined;
+  return { ...sortGmailChanges(records), nextCursor: lastRead ?? page.historyId, moreFollow };
 }

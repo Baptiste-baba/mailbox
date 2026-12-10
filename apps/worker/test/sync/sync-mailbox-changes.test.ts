@@ -184,6 +184,34 @@ describe('reading what changed, when one action changed many mails', () => {
   });
 });
 
+describe('reading what changed, when one action changed many mails over pages', () => {
+  beforeEach(changeManyMails);
+
+  // Regression: a run took in one page of what changed, then read it: a mail that arrived after an
+  // action told over several pages waited for a run per page.
+  it('reads first a mail that arrived after it, however many pages tell the action', async () => {
+    provider.changesPerPage = 2;
+    provider.receive(testMail('m8'));
+
+    await syncChanges();
+
+    expect(provider.readIds).toEqual(['m8', 'm7', 'm6']);
+  });
+
+  it('leaves to the next run the pages it has no time for', async () => {
+    // Each change takes two minutes to tell: a run takes in three before its time is up.
+    provider.changesPerPage = 1;
+    provider.beforeChanges = () => vi.setSystemTime(Date.now() + 2 * 60_000);
+    const cursor = async () => (await storedMailbox(database, mailboxId))?.syncCursor;
+
+    await syncChanges();
+    expect(await cursor()).toBe('3');
+
+    await syncChanges();
+    expect(await cursor()).toBe('5');
+  });
+});
+
 describe('the time a mailbox was checked, when one action changed many mails', () => {
   beforeEach(changeManyMails);
 

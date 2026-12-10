@@ -59,6 +59,8 @@ export interface ProviderChanges {
   goneMessageIds: string[];
   /** What asks for the changes that follow these. */
   nextCursor: string;
+  /** Whether changes follow these already, to ask for at once. */
+  moreFollow: boolean;
 }
 
 /** A folder the user created at the provider, where it may be called a label. */
