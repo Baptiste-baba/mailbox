@@ -24,7 +24,8 @@ export interface RunningWorker {
 
 export async function startWorker(config: WorkerConfig, logger: Logger): Promise<RunningWorker> {
   const jobQueue = createJobQueue(config.databaseUrl, logger);
-  const sync = syncContext(config, logger);
+  const stopping = new AbortController();
+  const sync = syncContext(config, logger, stopping.signal);
   await jobQueue.start();
   try {
     const backupTarget = { databaseUrl: config.databaseUrl, directory: config.backupDirectory };
@@ -37,6 +38,7 @@ export async function startWorker(config: WorkerConfig, logger: Logger): Promise
       healthPort: healthServer.port,
       stop: async () => {
         await healthServer.close();
+        stopping.abort();
         await jobQueue.stop({ graceful: true, timeout: SHUTDOWN_TIMEOUT_MS });
         await sync.database.$client.end();
       },
@@ -48,7 +50,7 @@ export async function startWorker(config: WorkerConfig, logger: Logger): Promise
   }
 }
 
-function syncContext(config: WorkerConfig, logger: Logger): SyncContext {
+function syncContext(config: WorkerConfig, logger: Logger, stopping: AbortSignal): SyncContext {
   return {
     // The pool discards a connection Postgres closed; the next query opens another.
     database: createDatabase(config.databaseUrl, (error) =>
@@ -59,5 +61,6 @@ function syncContext(config: WorkerConfig, logger: Logger): SyncContext {
     logger,
     pace: new ReadPace(READ_INTERVAL_MS),
     accesses: new Map(),
+    stopping,
   };
 }

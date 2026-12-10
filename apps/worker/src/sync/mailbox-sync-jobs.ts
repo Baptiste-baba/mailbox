@@ -58,8 +58,9 @@ async function runFor(
   try {
     await work(mailboxId);
   } catch (error) {
-    // The queue ended the job, as the worker stops: it failed it, and the mailbox read fine.
-    if (job.signal.aborted) {
+    // The queue ended the job as the worker stops: it failed it, and the mailbox read fine. A job
+    // that outlasted its time is a failure like any other.
+    if (context.stopping.aborted) {
       context.logger.info({ queue: job.name, jobId: job.id, mailboxId }, 'Mailbox job stopped');
       throw error;
     }
