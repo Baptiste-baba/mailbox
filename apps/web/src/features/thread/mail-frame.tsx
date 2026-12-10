@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { fr } from '../../i18n/fr.ts';
 import { useShortcutsInFrame } from '../../use-shortcut.ts';
 import { fitMailToFrame } from './fit-mail-to-frame.ts';
+import { pinViewportHeights } from './pin-viewport-heights.ts';
 import { type CleanMail, showMail } from './sanitize-mail-html.ts';
 
 /**
@@ -46,6 +47,7 @@ export function MailFrame({ mail }: { mail: CleanMail }) {
           // A frame may tell it loaded the empty page it starts on, before the page of the mail.
           if (loaded.contentDocument?.location.pathname === MAIL_FRAME_PATH) {
             showMail(loaded.contentDocument, mail);
+            pinViewportHeights(loaded.contentDocument, window.innerHeight);
             setFrame(loaded);
           }
         }}
