@@ -18,7 +18,8 @@ function isTyping(target: EventTarget | null, view: typeof globalThis): boolean 
 
 /**
  * Runs `handler` when the key of the shortcut is pressed, unless the user is typing text and the
- * shortcut does not work while typing.
+ * shortcut does not work while typing. A modal dialog keeps the keys to itself: the page behind it
+ * is out of reach, and Escape closes the dialog alone.
  */
 export function useShortcut(id: ShortcutId, handler: () => void): void {
   const onShortcut = useEffectEvent(handler);
@@ -32,7 +33,8 @@ export function useShortcut(id: ShortcutId, handler: () => void): void {
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
-        (isTyping(event.target, window) && !whileTyping)
+        (isTyping(event.target, window) && !whileTyping) ||
+        document.querySelector('dialog:modal') !== null
       ) {
         return;
       }

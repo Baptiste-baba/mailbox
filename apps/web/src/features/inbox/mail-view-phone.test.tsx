@@ -34,6 +34,31 @@ describe('mail view on a phone', () => {
   });
 });
 
+describe('way back from a thread on a phone', () => {
+  test('is Escape too, from the keyboard', async () => {
+    fakeThreads(3);
+    await page.viewport(390, 844);
+    const { screen, router } = await renderApp('/inbox');
+    await screen.getByRole('link', { name: /Sujet thread-1\b/ }).click();
+    await expect.element(screen.getByText('Corps de thread-1')).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+
+    await expect.poll(() => router.state.location.pathname).toBe('/inbox');
+  });
+
+  test('is not taken by Escape where the list stays beside the thread', async () => {
+    fakeThreads(3);
+    await page.viewport(844, 390);
+    const { screen, router } = await renderApp('/inbox/thread-1');
+    await expect.element(screen.getByText('Corps de thread-1')).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(router.state.location.pathname).toBe('/inbox/thread-1');
+  });
+});
+
 describe('list on a phone', () => {
   test.each([
     ['upright', 390, 844],
