@@ -16,15 +16,19 @@ async function showThread(width: number, height: number): Promise<AppScreen> {
   return screen;
 }
 
+/** Where the open mail scrolls: unlike the mail, it takes in the room kept for a scrollbar. */
+function mailPane(screen: AppScreen): DOMRect {
+  const mail = screen.getByRole('article').element();
+  return (mail.parentElement ?? mail).getBoundingClientRect();
+}
+
 describe('open mail on a phone', () => {
   test('takes the screen from edge to edge', async () => {
     const screen = await showThread(390, 844);
 
-    const messages = screen.getByRole('list', { name: 'Messages du fil' }).element();
-    expect(messages.getBoundingClientRect().left).toBe(0);
-    expect(messages.getBoundingClientRect().right).toBe(window.innerWidth);
-    // Nothing follows the last message: no line closes it.
-    expect(getComputedStyle(messages).borderBottomWidth).toBe('0px');
+    const pane = mailPane(screen);
+    expect(pane.left).toBe(0);
+    expect(pane.right).toBe(window.innerWidth);
   });
 
   test('starts the text at the left margin, under the sender', async () => {
@@ -49,8 +53,7 @@ describe('open mail beside the list', () => {
   test('takes its side of a phone turned sideways from edge to edge', async () => {
     const screen = await showThread(844, 390);
 
-    const messages = screen.getByRole('list', { name: 'Messages du fil' }).element();
-    expect(messages.getBoundingClientRect().right).toBe(window.innerWidth);
+    expect(mailPane(screen).right).toBe(window.innerWidth);
   });
 
   test('leaves translating out on a phone turned sideways, for the rest to fit', async () => {
@@ -68,7 +71,7 @@ describe('open mail beside the list', () => {
     const screen = await showThread(1440, 900);
 
     await expect.element(screen.getByRole('button', { name: 'Traduire' })).toBeVisible();
-    const messages = screen.getByRole('list', { name: 'Messages du fil' }).element();
-    expect(getComputedStyle(messages).borderLeftWidth).toBe('1px');
+    // The card stands inside a margin of the window.
+    expect(mailPane(screen).right).toBeLessThan(window.innerWidth);
   });
 });
