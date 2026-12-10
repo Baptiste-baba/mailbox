@@ -1,0 +1,41 @@
+import Anthropic from '@anthropic-ai/sdk';
+import { describe, expect, it } from 'vitest';
+import { messageParams } from '../claude/message-params.ts';
+import { CONVERSATION_SUMMARY } from '../prompts/conversation-summary.ts';
+import { FakeClaude } from './fake-claude.ts';
+
+const PARAMS = messageParams(CONVERSATION_SUMMARY, {
+  system: 'Résume ce mail.',
+  messages: [{ role: 'user', content: 'Bonjour' }],
+});
+
+describe('FakeClaude', () => {
+  it('answers through the global fetch a client created once it is installed', async () => {
+    const fake = new FakeClaude();
+    const realFetch = globalThis.fetch;
+    const restore = fake.install();
+    try {
+      fake.replyJson({ answer: 42 });
+      const claude = new Anthropic({ apiKey: 'test-key' });
+      const message = await claude.beta.messages.create(PARAMS);
+      expect(message.content).toContainEqual(
+        expect.objectContaining({ type: 'text', text: '{"answer":42}' }),
+      );
+      expect(fake.requests).toHaveLength(1);
+    } finally {
+      restore();
+    }
+    expect(globalThis.fetch).toBe(realFetch);
+  });
+
+  it('refuses a request for which nothing was scripted', async () => {
+    const fake = new FakeClaude();
+    const request = { method: 'POST', body: JSON.stringify(PARAMS) };
+    await expect(fake.fetch('https://api.anthropic.com/v1/messages', request)).rejects.toThrow(
+      'no answer left',
+    );
+    await expect(fake.fetch('https://api.anthropic.com/v1/models', request)).rejects.toThrow(
+      'no answer for',
+    );
+  });
+});

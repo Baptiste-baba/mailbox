@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/fake-claude.d.ts",
+      "default": "./dist/testing/fake-claude.js"
     }
   },
   "scripts": {
@@ -18,8 +22,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
     "@mailbox/shared": "workspace:*",
-    "html-to-text": "10.0.1"
+    "html-to-text": "10.0.1",
+    "pino": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/html-to-text": "9.0.4",

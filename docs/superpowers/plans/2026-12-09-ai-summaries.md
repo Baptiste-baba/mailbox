@@ -25,6 +25,7 @@
    - Échec définitif : « Pas de résumé pour ce mail. »
    - Crédit épuisé : « Crédit IA du mois épuisé : les résumés reviendront avec le prochain crédit. »
    - Indisponible : « Résumé indisponible pour le moment. » + bouton « Réessayer ».
+   - Clé refusée _(ajouté en A4)_ : « La clé API Claude est refusée : vérifie-la dans la configuration du serveur. »
 
 ## Contraintes globales
 
@@ -123,6 +124,7 @@
 - `class CallLimiter { constructor(maxConcurrent: number); run<T>(signal: AbortSignal, call: () => Promise<T>): Promise<T> }` et `MAX_CONCURRENT_CLAUDE_CALLS` (même fichier) : au plus `maxConcurrent` appels, les suivants attendent dans l'ordre ; un appel en attente dont le signal est coupé quitte la file sans être lancé.
 - `class FakeClaude` (`@mailbox/ai/testing`) : répond aux requêtes `https://api.anthropic.com/v1/messages` (réponses scriptées par test : texte en flux, sortie structurée, refus, statut d'erreur) et garde les requêtes reçues ; `fetch` à passer au client dans les tests du paquet, `install()` qui remplace le `fetch` global pour les tests de l'api, comme `installFakeGoogle`.
 - `toAiError(error: unknown): AppError | undefined` : 402 `billing_error`, ou 429 avec `error.details.error_code === 'enforced_spend_limit_reached'` → `AI_CREDIT_EXHAUSTED` ; toute autre erreur de l'API ou de connexion → `AI_UNAVAILABLE` ; une coupure par le signal → `undefined` (pas une erreur). Classement par classe, statut et `type` de l'erreur du SDK, jamais par son message.
+- _(ajouté en A4, après relecture)_ Code d'erreur `AI_KEY_REJECTED` (401/403 : clé refusée ou révoquée, HTTP 502, aussi dans l'événement `failed`) ; 429 `contract_spend_limit_reached` → `AI_CREDIT_EXHAUSTED` ; `CLAUDE_CALL_DEADLINE_MS = 90_000`, délai total d'un appel (réessais et flux compris) : dépassé → `AI_UNAVAILABLE` ; les données du mail (texte, sujet, noms) sont échappées comme du XML.
 - `logClaudeCall(logger: Logger, record: { prompt: PromptDefinition['name']; version: number; model: string; inputTokens: number; outputTokens: number; durationMs: number; outcome: 'summarized' | 'refused' | 'invalid_output' | 'aborted' | 'failed' })`.
 - `refusalFallback(model: ClaudeModel)` : paramètres du repli serveur (`betas: ['server-side-fallback-2026-07-01']`, `fallbacks: 'default'`) pour Opus 5.5 et Sonnet 5.5, rien pour Haiku 5.5 (qui le refuse). Les appels passent par `client.beta.messages`.
 - `formatPromptDate(date: Date, timeZone: string): string` → « lundi 8 décembre 2026 à 09:12 ».

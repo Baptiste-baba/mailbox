@@ -31,6 +31,7 @@ const httpStatusByErrorCode: Record<ErrorCode, HttpStatus> = {
   AI_NOT_CONFIGURED: HttpStatus.CONFLICT,
   AI_CREDIT_EXHAUSTED: HttpStatus.SERVICE_UNAVAILABLE,
   AI_UNAVAILABLE: HttpStatus.BAD_GATEWAY,
+  AI_KEY_REJECTED: HttpStatus.BAD_GATEWAY,
 };
 
 export interface HttpError {
