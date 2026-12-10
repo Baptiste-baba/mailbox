@@ -47,7 +47,7 @@ export const summaryEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('failed'),
     part: z.enum(['conversation', 'messages']),
-    code: errorCodeSchema.extract(['AI_CREDIT_EXHAUSTED', 'AI_UNAVAILABLE']),
+    code: errorCodeSchema.extract(['AI_CREDIT_EXHAUSTED', 'AI_UNAVAILABLE', 'AI_KEY_REJECTED']),
   }),
 ]);
 

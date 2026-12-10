@@ -31,6 +31,7 @@ export const errorCodeSchema = z.enum([
   'AI_NOT_CONFIGURED',
   'AI_CREDIT_EXHAUSTED',
   'AI_UNAVAILABLE',
+  'AI_KEY_REJECTED',
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
