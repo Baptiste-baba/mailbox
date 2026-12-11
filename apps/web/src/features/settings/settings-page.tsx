@@ -33,14 +33,22 @@ export function SettingsPage() {
   );
 }
 
-/** The settings could not show: the rest of the app goes on. */
+/**
+ * The settings could not show: the rest of the app goes on. On a phone, the way back stays where
+ * the settings have it, for there is no other way out.
+ */
 export function SettingsCrash({ reset }: ErrorComponentProps) {
   return (
-    <main className="grid h-full place-items-center bg-page">
-      <StateMessage
-        message={fr.settings.crash}
-        action={{ label: fr.common.retry, onClick: reset }}
-      />
+    <main className="flex h-full flex-col bg-page">
+      <div className="flex flex-none px-4 pt-screen-5 empty:hidden">
+        <SettingsBackButton />
+      </div>
+      <div className="grid flex-1 place-items-center">
+        <StateMessage
+          message={fr.settings.crash}
+          action={{ label: fr.common.retry, onClick: reset }}
+        />
+      </div>
     </main>
   );
 }

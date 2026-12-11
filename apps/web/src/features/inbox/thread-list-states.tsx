@@ -1,6 +1,7 @@
 import { Skeleton, StateMessage } from '@mailbox/ui';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { fr } from '../../i18n/fr.ts';
+import { MenuButton } from '../../shell/menu-button.tsx';
 
 const SKELETON_ROW_IDS = Array.from({ length: 8 }, (_, index) => `skeleton-row-${index}`);
 
@@ -45,12 +46,20 @@ export function LoadMoreError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Stands in for the list when it fails to render, so that the rest of the app stays usable. */
+/**
+ * Stands in for the list when it fails to render, so that the rest of the app stays usable. On a
+ * phone, ☰ stays where the list has it: the menu is the way to the rest of the app.
+ */
 export function ThreadListCrash({ reset }: ErrorComponentProps) {
   return (
-    <ThreadListMessage
-      message={fr.inbox.crash}
-      action={{ label: fr.common.retry, onClick: reset }}
-    />
+    <>
+      <div className="flex flex-none px-2 pt-screen-2 empty:hidden">
+        <MenuButton />
+      </div>
+      <ThreadListMessage
+        message={fr.inbox.crash}
+        action={{ label: fr.common.retry, onClick: reset }}
+      />
+    </>
   );
 }

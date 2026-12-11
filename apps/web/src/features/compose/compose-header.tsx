@@ -32,7 +32,14 @@ export function PhoneComposeHeader({ onClose }: { onClose: () => void }) {
   );
 }
 
-function CloseButton({ onClose, raised = false }: { onClose: () => void; raised?: boolean }) {
+/** Closes the new mail, keeping what was written. */
+export function CloseButton({
+  onClose,
+  raised = false,
+}: {
+  onClose: () => void;
+  raised?: boolean;
+}) {
   return (
     <IconButton
       label={fr.compose.close}

@@ -6,7 +6,7 @@ import { useShortcut } from '../../use-shortcut.ts';
 import { AttachButton, DiscardButton } from './compose-actions.tsx';
 import { useComposeDraft } from './compose-draft-context.tsx';
 import { ComposeFooter } from './compose-footer.tsx';
-import { ComposeHeader, PhoneComposeHeader } from './compose-header.tsx';
+import { CloseButton, ComposeHeader, PhoneComposeHeader } from './compose-header.tsx';
 import { ComposeMessage } from './compose-message.tsx';
 import { useCloseComposer } from './use-close-composer.ts';
 
@@ -56,9 +56,19 @@ export function ComposePane() {
   );
 }
 
-/** Stands in for the new mail when it fails to render, so that the list stays usable. */
+/**
+ * Stands in for the new mail when it fails to render, so that the list stays usable. It closes as
+ * the new mail does: with Escape, and on a phone, upright or sideways, from the top of the screen.
+ */
 export function ComposeCrash({ reset }: ErrorComponentProps) {
+  const close = useCloseComposer();
+  useShortcut('closeComposer', close);
+  const compact = useLayout() !== 'desktop';
   return (
-    <PaneMessage message={fr.compose.crash} action={{ label: fr.common.retry, onClick: reset }} />
+    <PaneMessage
+      message={fr.compose.crash}
+      action={{ label: fr.common.retry, onClick: reset }}
+      top={compact ? <CloseButton onClose={close} raised /> : undefined}
+    />
   );
 }

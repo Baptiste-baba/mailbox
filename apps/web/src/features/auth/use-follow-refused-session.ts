@@ -29,9 +29,11 @@ export function useFollowRefusedSession(): void {
       forgetAuthStatus(queryClient);
       const redirect = router.state.location.href;
       // Sign-in sends on to setup or to the new authenticator app when that is what the status says.
+      // It takes the place of the page in the history, which it gives back once done.
       void router.navigate({
         to: '/login',
         search: error.code === 'UNAUTHENTICATED' ? { redirect, reason: 'ended' } : { redirect },
+        replace: true,
       });
     };
     const unsubscribeFromQueries = queryClient.getQueryCache().subscribe((event) => {
