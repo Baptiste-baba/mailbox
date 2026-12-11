@@ -217,7 +217,6 @@ Le PO crée d'abord une clé API dans la Console (nommée par exemple « MailBox
 ### A9 · Résumé sur demande : l'api
 
 **Fichiers :** `packages/shared/src/ai/summary-event.ts`, `packages/shared/src/mail/thread.ts`, `apps/api/src/threads/` (lecture d'un fil), `apps/api/src/summaries/` (service, lecture de ce qui est gardé), fabriques de fils des tests web.
-
 - Contrat :
   - `summariesQuerySchema` gagne `ask` : booléen lu dans l'adresse, faux par défaut, vrai pour un clic sur « Résumer » ;
   - nouvel événement `{ type: 'notRequested' }` ;
@@ -240,7 +239,6 @@ Le PO crée d'abord une clé API dans la Console (nommée par exemple « MailBox
 ### A10 · Résumé sur demande : l'écran
 
 **Fichiers :** `apps/web/src/features/thread/summaries/` (hook, état), barre d'outils du fil, `apps/web/src/shortcuts.ts`, `apps/web/src/i18n/fr/summaries.ts`.
-
 - Bouton « Résumer » (icône des résumés) dans la barre d'outils du mail, à côté de la traduction, sur ordinateur et téléphone ; infobulle « Résumer (S) » ; raccourci **S** déclaré dans `shortcuts.ts`. Absent sans IA configurée. Grisé dès qu'un encadré est là (en attente, en écriture, fait ou en échec).
 - Fil jamais résumé : aucun encadré, aucun flux ouvert ; les replis montrent le début du texte.
 - Clic ou S : flux ouvert avec `ask`, l'encadré apparaît (lignes d'attente) puis le résumé s'écrit ; le fil gardé en cache passe à `hasSummary: true`, pour que sa prochaine ouverture réserve l'encadré.
