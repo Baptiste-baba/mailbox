@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { collapseFrame, stretch } from './header-collapse-frame.ts';
+import { collapseFrame, collapseProgress, stretch } from './header-collapse-frame.ts';
 
 describe('header collapse frame', () => {
   test('holds the header at rest at the top, and the bubbles once the way is gone', () => {
@@ -33,5 +33,20 @@ describe('header collapse frame', () => {
     expect(stretch(0.2, 0.3, 0.9)).toBe(0);
     expect(stretch(0.6, 0.3, 0.9)).toBeCloseTo(0.5);
     expect(stretch(1, 0.3, 0.9)).toBe(1);
+  });
+
+  test('follows the scroll over 96 px, from rest to the bubbles', () => {
+    expect(collapseProgress(0, 2000)).toBe(0);
+    expect(collapseProgress(48, 2000)).toBe(0.5);
+    expect(collapseProgress(600, 2000)).toBe(1);
+  });
+
+  test('goes the whole way over what a list scrolls when it scrolls less than 96 px', () => {
+    expect(collapseProgress(15, 30)).toBe(0.5);
+    expect(collapseProgress(30, 30)).toBe(1);
+  });
+
+  test('stays at rest on a list that does not scroll', () => {
+    expect(collapseProgress(0, 0)).toBe(0);
   });
 });

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { fakeApi, testThread } from '../../testing/fake-api.ts';
+import { fakeThreads } from '../../testing/fake-threads.ts';
 import { renderApp } from '../../testing/render-app.tsx';
+import { threadListScroller } from '../../testing/thread-list-scroller.ts';
 
 const threads = [
   testThread('thread-a', true),
@@ -85,6 +87,34 @@ describe('mail list, filter', () => {
     await userEvent.keyboard('j');
 
     await expect.poll(() => router.state.location.pathname).toBe('/inbox/thread-a');
+  });
+});
+
+/** Shows a long list, scrolled down. */
+async function showScrolledList() {
+  fakeThreads(40);
+  const rendered = await renderApp('/inbox');
+  await expect.element(rendered.screen.getByText('Sujet thread-0', { exact: true })).toBeVisible();
+  threadListScroller(rendered.screen).scrollTop = 600;
+  return rendered;
+}
+
+describe('mail list, scrolled', () => {
+  test('starts another view at its top', async () => {
+    const { screen, router } = await showScrolledList();
+
+    await router.navigate({ to: '/$view', params: { view: 'all' } });
+
+    await expect.poll(() => threadListScroller(screen).scrollTop).toBe(0);
+  });
+
+  test('starts at its top once it shows unread threads only', async () => {
+    const { screen, router } = await showScrolledList();
+
+    await userEvent.keyboard('u');
+
+    await expect.poll(() => router.state.location.search).toEqual({ unread: true });
+    await expect.poll(() => threadListScroller(screen).scrollTop).toBe(0);
   });
 });
 

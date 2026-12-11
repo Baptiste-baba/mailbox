@@ -1,12 +1,22 @@
 /** How far the list scrolls while its header turns into bubbles. */
-export const COLLAPSE_DISTANCE = 96;
-
-/** Size of the title at rest, then once in its bubble. */
-export const REST_TITLE_SIZE = 26;
-export const BUBBLE_TITLE_SIZE = 16;
+const COLLAPSE_DISTANCE = 96;
 
 /** Past this share of the way, the bubbles are the header: they take the touch and the keyboard. */
 export const COLLAPSED_FROM = 0.6;
+
+/**
+ * How far the list scrolls while its header turns into bubbles, given how far it can scroll: no
+ * further than it can, so that the header never stops half way.
+ */
+export function collapseDistance(scrollRange: number): number {
+  return Math.min(COLLAPSE_DISTANCE, scrollRange);
+}
+
+/** Where the header stands on its way, from 0 (at rest) to 1 (the bubbles), as the list scrolls. */
+export function collapseProgress(scrollTop: number, scrollRange: number): number {
+  const distance = collapseDistance(scrollRange);
+  return distance === 0 ? 0 : Math.min(1, Math.max(0, scrollTop / distance));
+}
 
 /** 0 → 1 over a stretch of the way, from `start` to `end`, easing in and out. */
 export function stretch(progress: number, start: number, end: number): number {
