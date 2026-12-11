@@ -1,7 +1,7 @@
 import { Chip, Skeleton, StateMessage, TintedBox } from '@mailbox/ui';
 import { CatchBoundary, type ErrorComponentProps } from '@tanstack/react-router';
 import { TextAlignStartIcon } from 'lucide-react';
-import { type RefObject, useCallback, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import { fr } from '../../../i18n/fr.ts';
 import type { SummaryState } from './summaries-state.ts';
 
@@ -107,6 +107,8 @@ interface SummaryBoxProps {
   summary: SummaryState;
   /** Asks for the summary again; absent while it cannot be. */
   onRetry: (() => void) | undefined;
+  /** Told the box as it shows, such as to give it the focus. */
+  onShown?: ((box: HTMLElement) => void) | undefined;
 }
 
 /**
@@ -114,8 +116,13 @@ interface SummaryBoxProps {
  * written, with what is expected of the owner when there is something; else why there is none.
  * The box stays whatever happens inside it, a failure to render included.
  */
-export function SummaryBox({ title, size, summary, onRetry }: SummaryBoxProps) {
+export function SummaryBox({ title, size, summary, onRetry, onShown }: SummaryBoxProps) {
   const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (box.current !== null) {
+      onShown?.(box.current);
+    }
+  }, [onShown]);
   const retry = onRetry === undefined ? undefined : focusingFirst(box, onRetry);
   // Made once: a new component at each render would remount the fallback.
   const crash = useCallback(

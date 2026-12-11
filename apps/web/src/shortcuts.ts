@@ -20,6 +20,7 @@ export type ShortcutId =
   | 'archive'
   | 'snooze'
   | 'translate'
+  | 'summarize'
   | 'reply'
   | 'back';
 
@@ -56,6 +57,7 @@ export const shortcuts: Record<ShortcutId, Shortcut> = {
   archive: { label: 'E' },
   snooze: { label: 'H' },
   translate: { label: 'T' },
+  summarize: { label: 'S', key: 's' },
   reply: { label: 'R' },
   back: { label: 'Échap', key: 'Escape' },
 };

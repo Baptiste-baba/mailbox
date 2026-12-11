@@ -11,7 +11,7 @@ interface MessageItemProps {
   open: boolean;
   onToggle: () => void;
   now: Date;
-  /** The summaries of the thread, when the AI is set up. */
+  /** The summaries of the thread, while they show. */
   summaries: ThreadSummaries | undefined;
 }
 

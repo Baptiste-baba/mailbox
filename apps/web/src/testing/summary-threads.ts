@@ -47,15 +47,24 @@ export const contractThread: Thread = {
 
 export const aiConfigured = () => ({ configured: true });
 
-/** Opens `thread` with the AI set up; its summaries are told by the test, through the streams. */
-export async function openWithSummaries(thread: Thread) {
+/**
+ * Opens `thread` with the AI set up; the summaries it asks for are told by the test, through the
+ * streams, and its requests are recorded.
+ */
+export async function openWithAi(thread: Thread) {
   const streams = summaryStreams();
-  fakeApi({
+  const fetchMock = fakeApi({
     threadPages: () => ({ threads: [testThread(thread.id, false)], nextCursor: null }),
     thread: () => thread,
     aiStatus: aiConfigured,
     threadSummaries: streams.answer,
   });
   const app = await renderApp(`/inbox/${thread.id}`);
-  return { ...app, streams, stream: await streams.opening(1) };
+  return { ...app, streams, fetchMock };
+}
+
+/** Opens `thread`, followed, with the AI set up; its summaries are told by the test. */
+export async function openWithSummaries(thread: Thread) {
+  const opened = await openWithAi(thread);
+  return { ...opened, stream: await opened.streams.opening(1) };
 }

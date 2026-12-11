@@ -137,6 +137,16 @@ export function nextSummaries(state: SummariesState, action: SummariesAction): S
   }
 }
 
+/**
+ * Whether a summary of the thread is being written, written, or settled as missing: a box that shows
+ * one stays on screen, whatever the thread says of being followed when it is read again.
+ */
+export function holdsWritten({ conversation, messages }: Summaries): boolean {
+  return [conversation, ...messages.values()].some(
+    ({ status }) => status === 'writing' || status === 'done' || status === 'missing',
+  );
+}
+
 /** The summaries of a thread made of these messages, as its stream opens. */
 export function initialSummaries(messageIds: string[]): SummariesState {
   const nothing = { conversation: WAITING, messages: new Map(), lastMessageId: undefined };

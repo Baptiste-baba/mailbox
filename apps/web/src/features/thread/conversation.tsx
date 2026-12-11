@@ -5,20 +5,21 @@ import { MailboxName } from './mailbox-name.tsx';
 import { MessageItem } from './message-item.tsx';
 import { participantsLine } from './participants.ts';
 import { SummaryBox } from './summaries/summary-box.tsx';
-import { type ThreadSummaries, useThreadSummaries } from './summaries/use-thread-summaries.ts';
+import type { ThreadSummaries } from './summaries/use-thread-summaries.ts';
 import { ThreadHeader } from './thread-header.tsx';
 
 interface ConversationProps {
   thread: Thread;
   mailbox: MailboxSummary | undefined;
+  /** The summaries of the thread, while they show. */
+  summaries: ThreadSummaries | undefined;
 }
 
 /**
  * A thread of several messages: who takes part under the subject, the summary of the conversation,
  * then the messages, oldest first.
  */
-export function Conversation({ thread, mailbox }: ConversationProps) {
-  const summaries = useThreadSummaries(thread);
+export function Conversation({ thread, mailbox, summaries }: ConversationProps) {
   return (
     <>
       <ThreadHeader subject={thread.subject}>
@@ -33,6 +34,7 @@ export function Conversation({ thread, mailbox }: ConversationProps) {
           size="md"
           summary={summaries.conversation}
           onRetry={summaries.retry}
+          onShown={summaries.onShown}
         />
       )}
       <MessageList thread={thread} ownAddress={mailbox?.address} summaries={summaries} />

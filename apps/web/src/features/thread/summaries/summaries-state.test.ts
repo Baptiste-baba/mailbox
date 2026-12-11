@@ -1,6 +1,7 @@
 import type { SummaryEvent } from '@mailbox/shared';
 import { describe, expect, test } from 'vitest';
 import {
+  holdsWritten,
   initialSummaries,
   nextSummaries,
   type SummariesAction,
@@ -146,5 +147,18 @@ describe('summaries state, as the stream opens again after a reply', () => {
     expect(nextSummaries(failed, { type: 'opened', messageIds: thread }).conversation).toEqual({
       status: 'waiting',
     });
+  });
+});
+
+describe('summaries state, what it holds', () => {
+  test('holds a summary once one is written or settled as missing, not while waiting or failed', () => {
+    const failed = after([told({ type: 'failed', part: 'conversation', code: 'AI_UNAVAILABLE' })]);
+
+    expect(holdsWritten(initialSummaries(thread))).toBe(false);
+    expect(holdsWritten(after([{ type: 'ended' }]))).toBe(false);
+    expect(holdsWritten(failed)).toBe(false);
+    expect(holdsWritten(after([told({ ...conversation, complete: false })]))).toBe(true);
+    expect(holdsWritten(after([told(messages)]))).toBe(true);
+    expect(holdsWritten(after([told({ type: 'conversationMissing' })]))).toBe(true);
   });
 });

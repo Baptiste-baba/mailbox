@@ -1,5 +1,6 @@
 /** The texts of the summaries the AI writes of an open thread. */
 export const summaries = {
+  summarize: 'Résumer',
   mailTitle: 'Résumé',
   conversationTitle: 'Résumé de la conversation',
   messageTitle: 'Résumé du message',
