@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   fitThread,
   MESSAGE_TEXT_LIMIT,
+  messageBatches,
+  messageRef,
   type PreparedMessage,
   sendableText,
   splitIntoBatches,
@@ -103,6 +105,34 @@ describe('splitIntoBatches', () => {
 
   it('returns no batch for no message', () => {
     expect(splitIntoBatches([])).toEqual([]);
+  });
+});
+
+describe('messageRef', () => {
+  it('names a message by its place in its thread, from m1', () => {
+    expect([0, 1, 24].map(messageRef)).toEqual(['m1', 'm2', 'm25']);
+  });
+});
+
+describe('messageBatches', () => {
+  const refsOf = (messages: { ref: string }[]) => messages.map((message) => message.ref);
+
+  it('gives each batch, as context, the message just before its first, even one not wanted', () => {
+    const batches = messageBatches(buildMessages(6, 11_000), (ref) => ref !== 'm1');
+
+    expect(batches.map((batch) => refsOf(batch.messages))).toEqual([
+      ['m2', 'm3', 'm4'],
+      ['m5', 'm6'],
+    ]);
+    expect(batches.map((batch) => batch.context?.ref)).toEqual(['m1', 'm4']);
+  });
+
+  it('bounds each message on its own, and gives the first batch of a thread no context', () => {
+    const [batch] = messageBatches(buildMessages(1, MESSAGE_TEXT_LIMIT + 500), () => true);
+
+    expect(batch?.context).toBeNull();
+    expect(batch?.messages[0]?.text).toHaveLength(MESSAGE_TEXT_LIMIT);
+    expect(batch?.messages[0]?.truncated).toBe(true);
   });
 });
 

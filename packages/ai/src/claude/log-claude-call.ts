@@ -31,8 +31,11 @@ export type ClaudeCallRecord = {
   durationMs: number;
 } & CallEnd;
 
+/** The message of the log line of each call, which whoever reads the log finds them by. */
+export const CLAUDE_CALL_MESSAGE = 'Claude call';
+
 export function logClaudeCall(logger: Logger, record: ClaudeCallRecord): void {
-  logger.info(record, 'Claude call');
+  logger.info(record, CLAUDE_CALL_MESSAGE);
 }
 
 /** What the log keeps of the error a call failed with. */

@@ -6,7 +6,7 @@ import {
 } from '@mailbox/ai';
 import type { SummaryEvent } from '@mailbox/shared';
 import { reportFailure, type SummaryGeneration } from './summary-generation.ts';
-import { type StoredSummary, storeSummary, summaryTextOf } from './summary-store.ts';
+import { PROMPT_OF, type StoredSummary, storeSummary, summaryTextOf } from './summary-store.ts';
 
 /** The last event of the summary of a conversation: complete, or missing for good. */
 export function conversationEnd({
@@ -27,7 +27,8 @@ async function writeConversation(
   const { subject, timeZone } = generation;
   const input = { subject, timeZone, ...fitThread(messages) };
   try {
-    const drafts = streamConversationSummary(generation.claude, input, generation.signal);
+    const prompt = PROMPT_OF.conversation;
+    const drafts = streamConversationSummary(generation.claude, prompt, input, generation.signal);
     for (let step = await drafts.next(); ; step = await drafts.next()) {
       if (step.done) {
         return step.value;

@@ -1,5 +1,5 @@
 export type PreparedMessage = {
-  /** Opaque label such as "m1", given by the caller: never a database identifier. */
+  /** What Claude knows the message by, its `messageRef`: never a database identifier. */
   ref: string;
   /** The display name the sender gave, empty when none: Claude reads it without any address. */
   fromName: string;
@@ -9,6 +9,11 @@ export type PreparedMessage = {
 };
 
 export type FittedMessage = PreparedMessage & { truncated: boolean };
+
+/** What Claude knows the message at this place of its thread by: "m1" for the first. */
+export function messageRef(position: number): string {
+  return `m${position + 1}`;
+}
 
 // A single message beyond this is almost always noise (long disclaimer, forwarded dump).
 export const MESSAGE_TEXT_LIMIT = 12_000;
@@ -86,4 +91,26 @@ export function splitIntoBatches(
     }
   }
   return batches;
+}
+
+/** The messages one call summarizes, and the one just before them, which helps understand them. */
+export type MessageBatch = { messages: FittedMessage[]; context: FittedMessage | null };
+
+/**
+ * The calls that summarize the messages of a thread that `isWanted` picks by ref, in the order of
+ * the thread. Each call has for context the message just before its first, wanted or not, so that
+ * a reply such as "Ok pour moi" makes sense.
+ */
+export function messageBatches(
+  messages: PreparedMessage[],
+  isWanted: (ref: string) => boolean,
+): MessageBatch[] {
+  // Each message is bounded on its own: a batch holds as many as its limit allows.
+  const unbounded = { message: MESSAGE_TEXT_LIMIT, thread: Number.POSITIVE_INFINITY };
+  const fitted = fitThread(messages, unbounded).messages;
+  const wanted = fitted.filter((message) => isWanted(message.ref));
+  return splitIntoBatches(wanted).map((batch) => {
+    const first = fitted.findIndex((message) => message.ref === batch[0]?.ref);
+    return { messages: batch, context: fitted[first - 1] ?? null };
+  });
 }

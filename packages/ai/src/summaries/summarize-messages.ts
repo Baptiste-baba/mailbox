@@ -8,12 +8,12 @@ import type { ClaudeDeps } from '../claude/claude-deps.ts';
 import { type CallEnd, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
 import { messageParams } from '../claude/message-params.ts';
 import {
-  MESSAGE_SUMMARIES,
   type MessageSummariesInput,
   messageSummariesRequest,
   messageSummariesSchema,
   readMessageSummaries,
 } from '../prompts/message-summaries.ts';
+import type { PromptDefinition } from '../prompts/prompt-definition.ts';
 
 export type MessagesOutcome =
   | { outcome: 'summarized'; summaries: Map<string, string> }
@@ -35,10 +35,16 @@ function outcomeOf(answer: BetaMessage, refs: string[]): MessagesOutcome {
     : { outcome: 'summarized', summaries };
 }
 
+/** A call for a batch: the prompt it is made for, its parameters, the refs of its messages. */
+type BatchCall = {
+  prompt: PromptDefinition;
+  params: MessageCreateParamsNonStreaming;
+  refs: string[];
+};
+
 async function summarizeOnce(
   deps: ClaudeDeps,
-  params: MessageCreateParamsNonStreaming,
-  refs: string[],
+  { prompt, params, refs }: BatchCall,
   caller: AbortSignal,
 ): Promise<MessagesOutcome> {
   const startedAt = performance.now();
@@ -55,23 +61,25 @@ async function summarizeOnce(
     end = failure.end;
     throw failure.error;
   } finally {
-    logClaudeCall(deps.logger, claudeCallRecord(MESSAGE_SUMMARIES, answer, startedAt, end));
+    logClaudeCall(deps.logger, claudeCallRecord(prompt, answer, startedAt, end));
   }
 }
 
 /**
- * Summarizes a batch of messages of a thread in one call, asking once more on an invalid answer.
- * A failed call, or one that outlives `deps.callDeadlineMs`, throws the error of the app; a call
- * cut by `signal` throws an abort error, which is no failure.
+ * Summarizes a batch of messages of a thread in one call, on the model and effort `prompt` (the
+ * `MESSAGE_SUMMARIES` definition) gives, asking once more on an invalid answer. A failed call, or
+ * one that outlives `deps.callDeadlineMs`, throws the error of the app; a call cut by `signal`
+ * throws an abort error, which is no failure.
  */
 export async function summarizeMessages(
   deps: ClaudeDeps,
+  prompt: PromptDefinition,
   input: MessageSummariesInput,
   signal: AbortSignal,
 ): Promise<MessagesOutcome> {
-  const params = messageParams(MESSAGE_SUMMARIES, messageSummariesRequest(input), OUTPUT_FORMAT);
-  const refs = input.messages.map((message) => message.ref);
-  const attempt = () => deps.limiter.run(signal, () => summarizeOnce(deps, params, refs, signal));
+  const params = messageParams(prompt, messageSummariesRequest(input), OUTPUT_FORMAT);
+  const call = { prompt, params, refs: input.messages.map((message) => message.ref) };
+  const attempt = () => deps.limiter.run(signal, () => summarizeOnce(deps, call, signal));
   const first = await attempt();
   return first.outcome === 'invalid_output' ? attempt() : first;
 }

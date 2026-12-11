@@ -61,7 +61,7 @@ export {
   type ServerEvent,
   serverEventSchema,
 } from './events/server-event.ts';
-export { type MailAddress, mailAddressSchema } from './mail/mail-address.ts';
+export { isSameAddress, type MailAddress, mailAddressSchema } from './mail/mail-address.ts';
 export { MAIL_FRAME_PATH, MAIL_FRAME_POLICY } from './mail/mail-frame.ts';
 export {
   type AuthorizationCode,

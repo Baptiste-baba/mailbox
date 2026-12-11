@@ -9,3 +9,8 @@ export const mailAddressSchema = z.object({
 });
 
 export type MailAddress = z.infer<typeof mailAddressSchema>;
+
+/** Whether two addresses name the same mailbox: mail servers do not tell them apart by case. */
+export function isSameAddress(first: string, second: string): boolean {
+  return first.toLowerCase() === second.toLowerCase();
+}

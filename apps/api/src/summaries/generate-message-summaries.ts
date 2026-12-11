@@ -1,14 +1,13 @@
 import {
   type FittedMessage,
-  fitThread,
-  MESSAGE_TEXT_LIMIT,
+  type MessageBatch,
   type MessagesOutcome,
+  messageBatches,
   type PreparedMessage,
-  splitIntoBatches,
   summarizeMessages,
 } from '@mailbox/ai';
 import { reportFailure, type SummaryGeneration } from './summary-generation.ts';
-import { type SummaryResult, storeSummary, summaryTextOf } from './summary-store.ts';
+import { PROMPT_OF, type SummaryResult, storeSummary, summaryTextOf } from './summary-store.ts';
 
 /** The messages of a thread, and those of them that have no summary yet. */
 export type MessagesToSummarize = {
@@ -35,13 +34,18 @@ function batchResults(batch: FittedMessage[], outcome: MessagesOutcome): [string
 async function summarizeBatch(
   generation: SummaryGeneration,
   idOfRef: (ref: string) => string,
-  batch: { messages: FittedMessage[]; context: FittedMessage | null },
+  batch: MessageBatch,
 ): Promise<number | undefined> {
   const { subject, timeZone } = generation;
   let outcome: MessagesOutcome;
   try {
     const input = { subject, timeZone, ...batch };
-    outcome = await summarizeMessages(generation.claude, input, generation.signal);
+    outcome = await summarizeMessages(
+      generation.claude,
+      PROMPT_OF.message,
+      input,
+      generation.signal,
+    );
   } catch (error) {
     reportFailure(generation, 'messages', error);
     return undefined;
@@ -73,15 +77,9 @@ export async function generateMessageSummaries(
   generation: SummaryGeneration,
   { messages, idOfRef, missingIds }: MessagesToSummarize,
 ): Promise<number> {
-  // Each message is bounded on its own: a batch holds as many as its limit allows.
-  const unbounded = { message: MESSAGE_TEXT_LIMIT, thread: Number.POSITIVE_INFINITY };
-  const fitted = fitThread(messages, unbounded).messages;
-  const missing = fitted.filter((message) => missingIds.has(idOfRef(message.ref)));
   let kept = 0;
-  for (const batch of splitIntoBatches(missing)) {
-    const first = fitted.findIndex((message) => message.ref === batch[0]?.ref);
-    const context = fitted[first - 1] ?? null;
-    const made = await summarizeBatch(generation, idOfRef, { messages: batch, context });
+  for (const batch of messageBatches(messages, (ref) => missingIds.has(idOfRef(ref)))) {
+    const made = await summarizeBatch(generation, idOfRef, batch);
     if (made === undefined) {
       return kept;
     }

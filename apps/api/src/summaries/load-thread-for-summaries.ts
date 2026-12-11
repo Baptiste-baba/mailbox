@@ -1,12 +1,14 @@
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import {
   MAX_RAW_INPUT_LENGTH,
+  messageRef,
   type PreparedMessage,
   prepareMailText,
   sendableText,
 } from '@mailbox/ai';
-import { type Database, mailbox, message, thread } from '@mailbox/db';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { type Database, mailbox, message, readableBodyColumns, thread } from '@mailbox/db';
+import { isSameAddress } from '@mailbox/shared';
+import { asc, eq, inArray } from 'drizzle-orm';
 
 /** What the summaries of a thread need to know of it before reading its messages. */
 export type ThreadSummaryState = {
@@ -37,11 +39,6 @@ export async function findThreadSummaryState(
   return { mailboxAddress, subject, messageIds: rows.map((row) => row.messageId) };
 }
 
-// What Claude knows the message at this position of its thread by: never its id.
-function messageRef(position: number): string {
-  return `m${position + 1}`;
-}
-
 /** The id of the message each ref names, among the messages of a thread given in its order. */
 export function messageIdOfRef(messageIds: string[]): (ref: string) => string {
   const ids = new Map(messageIds.map((id, position) => [messageRef(position), id]));
@@ -60,8 +57,7 @@ export function messageIdOfRef(messageIds: string[]): (ref: string) => string {
 // length of the thread, and a thread of a hundred messages takes ten queries.
 const BODIES_PER_QUERY = 10;
 
-// Each body as far as Claude may read it, and the HTML only when there is no text: the HTML is
-// by far the heaviest column, and the text is what Claude reads when there is one.
+// Each body as far as Claude may read it: the text is what Claude reads when there is one.
 function readBodies(database: Database, messageIds: string[]) {
   return database
     .select({
@@ -69,9 +65,7 @@ function readBodies(database: Database, messageIds: string[]) {
       fromName: message.fromName,
       fromAddress: message.fromAddress,
       sentAt: message.sentAt,
-      text: sql<string | null>`left(${message.bodyText}, ${MAX_RAW_INPUT_LENGTH})`,
-      html: sql<string | null>`case when ${message.bodyText} is null
-        then left(${message.bodyHtml}, ${MAX_RAW_INPUT_LENGTH}) end`,
+      ...readableBodyColumns(MAX_RAW_INPUT_LENGTH),
     })
     .from(message)
     .where(inArray(message.id, messageIds));
@@ -79,11 +73,10 @@ function readBodies(database: Database, messageIds: string[]) {
 
 type StoredBody = Awaited<ReturnType<typeof readBodies>>[number];
 
-// Addresses are compared without case, as mail servers do. Of the text, only what Claude may ever
-// be sent is kept.
+// Of the text, only what Claude may ever be sent is kept.
 function prepareMessage(row: StoredBody, ref: string, mailboxAddress: string): PreparedMessage {
   const { fromName, fromAddress, sentAt } = row;
-  const fromSelf = fromAddress.toLowerCase() === mailboxAddress.toLowerCase();
+  const fromSelf = isSameAddress(fromAddress, mailboxAddress);
   return { ref, fromName, fromSelf, sentAt, text: sendableText(prepareMailText(row)) };
 }
 

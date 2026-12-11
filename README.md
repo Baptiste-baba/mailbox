@@ -305,8 +305,18 @@ api; an installed app takes the new version the next time it opens. To stop serv
 | `pnpm db:generate`   | Write a migration from the Drizzle schema (`packages/db/src/schema`)                  |
 | `pnpm db:migrate`    | Apply the migrations to the local database                                            |
 | `pnpm db:start`      | Start the local database only                                                         |
+| `pnpm eval:ai`       | Run the summary prompts on the evaluation cases with Claude (billed, see below)       |
 | `pnpm desktop:dev`   | Start the Mac app on the development web app, with live reload                        |
 | `pnpm desktop:build` | Build the Mac app                                                                     |
+
+`pnpm eval:ai` runs each prompt of `packages/ai` on invented cases with each candidate model
+(`--model <id>`, repeatable, to choose some), with the `ANTHROPIC_API_KEY` of
+`.env.development.local`, and writes its report to `packages/ai/eval/local/`, which Git ignores.
+`pnpm --filter @mailbox/ai eval:sample` draws thirty varied threads of the development database into
+that folder, and `pnpm eval:ai --local` runs the prompts on them instead: real mail, sent to
+Anthropic's API and kept in that folder only, to delete once done. Both scripts read the built
+packages: run `pnpm build` first. The calls are billed: the three models on the invented cases and
+on a sample cost about 1 $ in all, most of it for Opus.
 
 ## License
 

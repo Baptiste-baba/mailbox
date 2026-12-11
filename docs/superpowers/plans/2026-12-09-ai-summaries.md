@@ -186,6 +186,7 @@ Le PO crée d'abord une clé API dans la Console (nommée par exemple « MailBox
 - [ ] **Le PO lit le rapport et choisit le modèle de chaque consigne** ; le choix est écrit dans les fichiers des consignes.
 - [ ] Échantillon réel et rapports supprimés une fois le choix fait.
 - [ ] Vérification.
+- _(fait en A6)_ Trois passages payants (environ 3,30 $ en tout) : v1 avec les trois modèles, v2 avec Opus et Sonnet, v3 avec Opus. Le PO a choisi Opus 5.5 pour les deux consignes, désormais en version 3 (décisions « À toi » et alertes dans la conception). Le script tourne sur le même chemin que l'api : `messageRef`, `readableBodyColumns` (`packages/db`) et `isSameAddress` (`packages/shared`) sont partagés ; un arrêt écrit quand même le rapport des essais faits ; les adresses web deviennent `[lien site]` et les caractères invisibles sont retirés ; les contrôles pénalisent aussi les fausses alertes.
 
 ### A7 · Affichage dans le fil
 

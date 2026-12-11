@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { MESSAGE_SUMMARIES } from '../prompts/message-summaries.ts';
 import { claudeUnderTest } from '../testing/fixtures/claude-under-test.ts';
 import { SAMPLE_MESSAGES, SAMPLE_SUBJECT } from '../testing/fixtures/sample-thread.ts';
 import { summarizeMessages } from './summarize-messages.ts';
@@ -19,7 +20,7 @@ describe('summarizeMessages', () => {
     const { fake, deps } = claudeUnderTest();
     fake.replyJson({ summaries: [M2, M3] });
 
-    expect(await summarizeMessages(deps, INPUT, signal)).toEqual({
+    expect(await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal)).toEqual({
       outcome: 'summarized',
       summaries: new Map([
         ['m2', M2.summary],
@@ -34,7 +35,7 @@ describe('summarizeMessages', () => {
     fake.replyJson({ summaries: [M2] });
     fake.replyJson({ summaries: [M2, M3] });
 
-    const result = await summarizeMessages(deps, INPUT, signal);
+    const result = await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal);
 
     expect(result.outcome).toBe('summarized');
     expect(fake.requests).toHaveLength(2);
@@ -45,7 +46,9 @@ describe('summarizeMessages', () => {
     fake.replyJson({ summaries: [M2] });
     fake.reply(['{"summaries": ['], 'max_tokens');
 
-    expect(await summarizeMessages(deps, INPUT, signal)).toEqual({ outcome: 'invalid_output' });
+    expect(await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal)).toEqual({
+      outcome: 'invalid_output',
+    });
     expect(fake.requests).toHaveLength(2);
   });
 });
@@ -55,7 +58,9 @@ describe('summarizeMessages when Claude does not summarize', () => {
     const { fake, deps } = claudeUnderTest();
     fake.refuse();
 
-    expect(await summarizeMessages(deps, INPUT, signal)).toEqual({ outcome: 'refused' });
+    expect(await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal)).toEqual({
+      outcome: 'refused',
+    });
     expect(fake.requests).toHaveLength(1);
   });
 
@@ -63,7 +68,7 @@ describe('summarizeMessages when Claude does not summarize', () => {
     const { fake, deps } = claudeUnderTest();
     fake.fail(529, 'overloaded_error');
 
-    await expect(summarizeMessages(deps, INPUT, signal)).rejects.toMatchObject({
+    await expect(summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal)).rejects.toMatchObject({
       code: 'AI_UNAVAILABLE',
     });
   });
@@ -74,7 +79,7 @@ describe('summarizeMessages when the call is cut', () => {
     const { fake, deps, logLines } = claudeUnderTest();
     fake.reply(['{"summaries": ['], 'stall');
     const leaving = new AbortController();
-    const summarizing = summarizeMessages(deps, INPUT, leaving.signal);
+    const summarizing = summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, leaving.signal);
     await vi.waitFor(() => expect(fake.requests).toHaveLength(1));
 
     leaving.abort();
@@ -89,7 +94,12 @@ describe('summarizeMessages when the call is cut', () => {
     const { fake, deps, logLines } = claudeUnderTest();
     fake.reply(['{"summaries": ['], 'stall');
 
-    const late = summarizeMessages({ ...deps, callDeadlineMs: 50 }, INPUT, signal);
+    const late = summarizeMessages(
+      { ...deps, callDeadlineMs: 50 },
+      MESSAGE_SUMMARIES,
+      INPUT,
+      signal,
+    );
 
     await expect(late).rejects.toMatchObject({ code: 'AI_UNAVAILABLE' });
     expect(logLines.map((line) => JSON.parse(line))).toEqual([
@@ -106,7 +116,7 @@ describe('summarizeMessages when the call fails', () => {
     const { fake, deps, logLines } = claudeUnderTest();
     fake.fail(529, 'overloaded_error');
 
-    await expect(summarizeMessages(deps, INPUT, signal)).rejects.toMatchObject({
+    await expect(summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal)).rejects.toMatchObject({
       code: 'AI_UNAVAILABLE',
     });
     expect(logLines.map((line) => JSON.parse(line))).toEqual([
@@ -127,7 +137,7 @@ describe('summarizeMessages and what it sends and logs', () => {
   it('asks for a structured answer, with no tool', async () => {
     const { fake, deps } = claudeUnderTest();
     fake.replyJson({ summaries: [M2, M3] });
-    await summarizeMessages(deps, INPUT, signal);
+    await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal);
 
     const request = fake.requests[0]?.body;
     expect(request).toHaveProperty('model', 'claude-opus-5-5');
@@ -144,15 +154,37 @@ describe('summarizeMessages and what it sends and logs', () => {
     const { fake, deps, logLines } = claudeUnderTest();
     fake.replyJson({ summaries: [M2] });
     fake.replyJson({ summaries: [M2, M3] });
-    await summarizeMessages(deps, INPUT, signal);
+    await summarizeMessages(deps, MESSAGE_SUMMARIES, INPUT, signal);
 
     expect(logLines.map((line) => JSON.parse(line))).toEqual([
       expect.objectContaining({ prompt: 'message-summaries', outcome: 'invalid_output' }),
-      expect.objectContaining({ prompt: 'message-summaries', version: 1, outcome: 'summarized' }),
+      expect.objectContaining({
+        prompt: 'message-summaries',
+        version: MESSAGE_SUMMARIES.version,
+        outcome: 'summarized',
+      }),
     ]);
     const mailParts = [SAMPLE_SUBJECT, M2.summary, M3.summary, 'Paul Mercier', 'Camille Durand'];
     for (const part of [...mailParts, ...SAMPLE_MESSAGES.map((message) => message.text)]) {
       expect(logLines.join('')).not.toContain(part);
     }
+  });
+});
+
+describe('summarizeMessages and the prompt it is given', () => {
+  it('asks and logs the model of the prompt it is given', async () => {
+    const { fake, deps, logLines } = claudeUnderTest();
+    fake.replyJson({ summaries: [M2, M3] });
+    await summarizeMessages(
+      deps,
+      { ...MESSAGE_SUMMARIES, model: 'claude-sonnet-5-5' },
+      INPUT,
+      signal,
+    );
+
+    expect(fake.requests[0]?.body).toHaveProperty('model', 'claude-sonnet-5-5');
+    expect(logLines.map((line) => JSON.parse(line))).toEqual([
+      expect.objectContaining({ model: 'claude-sonnet-5-5' }),
+    ]);
   });
 });

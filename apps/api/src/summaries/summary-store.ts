@@ -25,9 +25,12 @@ export function summaryTextOf(
     : { summary: null, expectedOfYou: null };
 }
 
-// The prompt that makes each kind of summary: its model and version are part of the key of what is
-// kept, so that a new model or a new version of the prompt makes the summaries again.
-const PROMPT_OF: Record<SummaryKind, PromptDefinition> = {
+/**
+ * The prompt that makes each kind of summary, and that it is kept under: its model and version are
+ * part of the key of what is kept, so that a new model or a new version of the prompt makes the
+ * summaries again.
+ */
+export const PROMPT_OF: Record<SummaryKind, PromptDefinition> = {
   conversation: CONVERSATION_SUMMARY,
   message: MESSAGE_SUMMARIES,
 };

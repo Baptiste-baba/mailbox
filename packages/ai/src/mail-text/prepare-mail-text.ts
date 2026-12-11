@@ -1,4 +1,6 @@
 import { htmlToPlainText } from './html-to-plain-text.ts';
+import { shortenWebAddresses } from './shorten-web-addresses.ts';
+import { stripInvisibleCharacters } from './strip-invisible-characters.ts';
 import { stripQuotedHistory } from './strip-quoted-history.ts';
 import { stripSignature } from './strip-signature.ts';
 
@@ -21,11 +23,14 @@ function normalizeWhitespace(text: string): string {
 }
 
 // The text version is what the sender wrote; the HTML one is only converted when it is all there is.
-// Whitespace is normalized first so every cut works on clean lines, whatever the client produced.
+// Invisible characters go and whitespace is normalized first, so every cut works on clean lines,
+// whatever the client produced. Web addresses are shortened last, in what is left once the history
+// is cut.
 export function prepareMailText(body: { text: string | null; html: string | null }): string {
   const raw = body.text ?? body.html;
   if (raw === null) return '';
   const capped = raw.slice(0, MAX_RAW_INPUT_LENGTH);
-  const source = body.text === null ? htmlToPlainText(capped) : capped;
-  return normalizeWhitespace(stripSignature(stripQuotedHistory(normalizeWhitespace(source))));
+  const source = stripInvisibleCharacters(body.text === null ? htmlToPlainText(capped) : capped);
+  const own = stripSignature(stripQuotedHistory(normalizeWhitespace(source)));
+  return shortenWebAddresses(normalizeWhitespace(own));
 }

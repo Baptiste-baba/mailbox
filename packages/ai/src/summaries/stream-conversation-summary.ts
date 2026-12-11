@@ -8,13 +8,13 @@ import type { ClaudeDeps } from '../claude/claude-deps.ts';
 import { type CallEnd, claudeCallRecord, logClaudeCall } from '../claude/log-claude-call.ts';
 import { messageParams } from '../claude/message-params.ts';
 import {
-  CONVERSATION_SUMMARY,
   type ConversationDraft,
   type ConversationSummaryInput,
   conversationSummaryRequest,
   conversationSummarySchema,
   readConversationSummary,
 } from '../prompts/conversation-summary.ts';
+import type { PromptDefinition } from '../prompts/prompt-definition.ts';
 
 export type ConversationOutcome =
   | { outcome: 'summarized'; summary: string; expectedOfYou: string | null }
@@ -50,6 +50,7 @@ async function* draftsOf(stream: BetaMessageStream): AsyncGenerator<Conversation
 
 async function* streamOnce(
   deps: ClaudeDeps,
+  prompt: PromptDefinition,
   params: MessageCreateParamsNonStreaming,
   caller: AbortSignal,
 ): AsyncGenerator<ConversationDraft, ConversationOutcome> {
@@ -71,23 +72,25 @@ async function* streamOnce(
     throw failure.error;
   } finally {
     const served = answer ?? stream.currentMessage;
-    logClaudeCall(deps.logger, claudeCallRecord(CONVERSATION_SUMMARY, served, startedAt, end));
+    logClaudeCall(deps.logger, claudeCallRecord(prompt, served, startedAt, end));
   }
 }
 
 /**
- * Writes the summary of a conversation as Claude streams it: a draft at each advance of the text,
- * then the outcome. An invalid answer is asked for once more, the text starting again from nothing.
+ * Writes the summary of a conversation as Claude streams it, on the model and effort `prompt` (the
+ * `CONVERSATION_SUMMARY` definition) gives: a draft at each advance of the text, then the outcome.
+ * An invalid answer is asked for once more, the text starting again from nothing.
  * A failed call, or one that outlives `deps.callDeadlineMs`, throws the error of the app; a call
  * cut by `signal` throws an abort error, which is no failure.
  */
 export async function* streamConversationSummary(
   deps: ClaudeDeps,
+  prompt: PromptDefinition,
   input: ConversationSummaryInput,
   signal: AbortSignal,
 ): AsyncGenerator<ConversationDraft, ConversationOutcome> {
-  const params = messageParams(CONVERSATION_SUMMARY, conversationSummaryRequest(input));
-  const attempt = () => deps.limiter.stream(signal, () => streamOnce(deps, params, signal));
+  const params = messageParams(prompt, conversationSummaryRequest(input));
+  const attempt = () => deps.limiter.stream(signal, () => streamOnce(deps, prompt, params, signal));
   const first = yield* attempt();
   if (first.outcome !== 'invalid_output') return first;
   yield NOTHING_WRITTEN;

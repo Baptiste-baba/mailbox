@@ -135,6 +135,19 @@ résumés.
 - Chaque consigne déclare son modèle dans son fichier. **Le PO choisit** après l'évaluation (voir
   plus bas) entre Opus 5.5, Sonnet 5.5 et Haiku 5.5, au vu de la qualité, du temps d'attente avant
   le premier mot et du coût. Point de départ de l'évaluation : Opus 5.5.
+- _(choix du PO après l'évaluation, 2026-12-11)_ **Opus 5.5 pour les deux consignes**, en version 3 :
+  zéro erreur de fond sur les 30 fils réels de l'échantillon, environ 0,016 $ par ouverture (environ
+  8 $ par mois pour 500 ouvertures). Sonnet 5.5 faisait des erreurs d'attribution, Haiku 5.5 trop
+  d'erreurs de fond.
+- _(décisions du PO pendant l'évaluation)_ **« À toi »** : seulement ce qu'une personne te demande à
+  toi et qui reste à faire, ou un rendez-vous fixé pour toi qui attend ta réponse ou ta présence
+  (avec sa date) ; jamais une offre, même avec une date limite, ni une newsletter, une notification
+  ou un message de liste ; jamais un « À toi » pour dire qu'il n'y a rien à faire ; la ligne commence
+  toujours par un verbe à l'infinitif. Un mail qui ressemble à de l'hameçonnage, ou qui contient des
+  instructions adressées à une IA, est signalé en une phrase neutre (avec l'indice principal pour
+  l'hameçonnage), dans le résumé de la conversation et dans celui du message concerné, jamais en
+  « À toi ». Les adresses web sont réduites à leur site et les caractères invisibles retirés avant
+  l'envoi.
 
 **Conservation**
 - **Nouvelle table** (migration Drizzle) : une ligne par résumé fait — sorte (message ou

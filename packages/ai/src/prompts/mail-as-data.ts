@@ -1,5 +1,6 @@
 import type { FittedMessage } from '../mail-text/fit-thread.ts';
 import { prepareSenderName } from '../mail-text/prepare-sender-name.ts';
+import { stripInvisibleCharacters } from '../mail-text/strip-invisible-characters.ts';
 import { formatPromptDate } from './prompt-date.ts';
 
 // Escaped as in XML, a mail can neither close the tag that holds it nor open a tag of its own, such
@@ -28,7 +29,7 @@ export function renderMessageAsData(message: FittedMessage, timeZone: string): s
   return `<message ${attributes.join(' ')}>\n${escapeText(message.text)}\n</message>`;
 }
 
-/** The subject of a thread, mail content like the rest. */
+/** The subject of a thread, mail content like the rest: cleared of what a reader never sees. */
 export function renderSubjectAsData(subject: string): string {
-  return `<sujet>${escapeText(subject)}</sujet>`;
+  return `<sujet>${escapeText(stripInvisibleCharacters(subject).trim())}</sujet>`;
 }
