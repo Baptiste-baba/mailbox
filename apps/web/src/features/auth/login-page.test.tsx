@@ -1,7 +1,7 @@
 import { type AuthStatus, type LoginRequest, loginRequestSchema } from '@mailbox/shared';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
-import { apiError, fakeApi, testEnrollment } from '../../testing/fake-api.ts';
+import { page, userEvent } from 'vitest/browser';
+import { apiError, fakeApi, testEnrollment, unauthenticated } from '../../testing/fake-api.ts';
 import { type AppScreen, renderApp } from '../../testing/render-app.tsx';
 
 const PASSWORD = 'plume orage vitrail 42 sous la lune';
@@ -73,6 +73,46 @@ describe('sign-in', () => {
       password: PASSWORD,
       secondFactor: { kind: 'totp', code: '123456' },
     });
+  });
+});
+
+describe('sign-in, after the session ended on a page', () => {
+  afterEach(async () => {
+    await page.viewport(1440, 900);
+  });
+
+  test('leaves itself out of the way back, once back on the page', async () => {
+    let status: AuthStatus = { state: 'signedIn', username: 'alex' };
+    let sessionEnding = true;
+    fakeApi({
+      authStatus: () => status,
+      passkeys: () => {
+        if (!sessionEnding) {
+          return { passkeys: [] };
+        }
+        sessionEnding = false;
+        status = { state: 'signedOut' };
+        return unauthenticated();
+      },
+      login: (body) => {
+        if (loginRequestSchema.parse(body).secondFactor === undefined) {
+          return apiError(401, 'SECOND_FACTOR_REQUIRED')();
+        }
+        status = { state: 'signedIn', username: 'alex' };
+        return signedIn();
+      },
+    });
+    await page.viewport(390, 844);
+    const { screen, router } = await renderApp('/inbox');
+    await expect.element(screen.getByRole('heading', { name: 'Réception' })).toBeVisible();
+    await router.navigate({ to: '/settings' });
+    await enterPassword(screen);
+    await enterCode(screen, '123456');
+    await expect.element(screen.getByRole('heading', { name: 'Réglages' })).toBeVisible();
+
+    await screen.getByRole('button', { name: 'Retour' }).click();
+
+    await expect.poll(() => router.state.location.pathname).toBe('/inbox');
   });
 });
 
