@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { ClaudeDeps } from '@mailbox/ai';
 import type { Database } from '@mailbox/db';
-import { AppError, type SummaryEvent } from '@mailbox/shared';
+import { AppError, SUMMARIES_HEARTBEAT_MS, type SummaryEvent } from '@mailbox/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { Observable, type Subscriber } from 'rxjs';
@@ -102,10 +102,14 @@ export class SummariesService {
     return new Observable((subscriber) => {
       const emit = (event: SummaryEvent) => subscriber.next(event);
       const opening = { threadId, timeZone, signal, emit };
+      // While Claude is silent too: a reader who hears nothing knows the connection is dead.
+      const heartbeat = setInterval(() => emit({ type: 'heartbeat' }), SUMMARIES_HEARTBEAT_MS);
       this.tell(claude, state, planOpening(state.messageIds, stored), opening).then(
         () => subscriber.complete(),
         (error: unknown) => this.fail(subscriber, threadId, error),
       );
+      // Run once the stream ends, fails or loses its reader.
+      return () => clearInterval(heartbeat);
     });
   }
 

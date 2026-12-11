@@ -5,6 +5,8 @@ import { formatMessageDate } from '../../dates/format-mail-date.ts';
 import { displayName } from '../../display-name.ts';
 import { fr } from '../../i18n/fr.ts';
 import { isOwn, recipientsLine } from './participants.ts';
+import { FoldedSummary } from './summaries/folded-summary.tsx';
+import type { SummaryState } from './summaries/summaries-state.ts';
 
 /** Longest start of a text worth folding into one line: the rest would only be cut off. */
 const FOLDED_LENGTH = 300;
@@ -62,15 +64,27 @@ export function MessageHeading({
   );
 }
 
-/** A folded message on one line: who sent it, the start of its text and when. Spans alone. */
-export function FoldedMessageHeading({ message, ownAddress, now }: MessageHeadingProps) {
+/**
+ * A folded message on one line: who sent it, its summary once there is one, else the start of its
+ * text, and when. Spans alone.
+ */
+export function FoldedMessageHeading({
+  message,
+  ownAddress,
+  now,
+  summary,
+}: MessageHeadingProps & { summary: SummaryState | undefined }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3.5">
       <SenderAvatar message={message} ownAddress={ownAddress} />
       <span className="flex-none font-semibold">{senderName(message, ownAddress)}</span>
-      <span className="min-w-0 flex-1 truncate text-small text-ink-2">
-        {message.bodyText.slice(0, FOLDED_LENGTH).replace(/\s+/g, ' ').trim()}
-      </span>
+      {summary?.status === 'done' ? (
+        <FoldedSummary summary={summary.summary} />
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-small text-ink-2">
+          {message.bodyText.slice(0, FOLDED_LENGTH).replace(/\s+/g, ' ').trim()}
+        </span>
+      )}
       <MessageDate message={message} now={now} />
     </span>
   );

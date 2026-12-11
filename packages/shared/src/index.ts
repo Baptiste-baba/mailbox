@@ -1,5 +1,6 @@
 export { AI_STATUS_PATH, type AiStatus, aiStatusSchema } from './ai/ai-status.ts';
 export {
+  SUMMARIES_HEARTBEAT_MS,
   type SummariesQuery,
   type SummaryEvent,
   summariesQuerySchema,

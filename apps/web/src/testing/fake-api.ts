@@ -1,4 +1,5 @@
 import type {
+  AiStatus,
   AuthStatus,
   MailboxAuthorization,
   MailboxList,
@@ -46,6 +47,10 @@ interface FakeApi {
   thread?: (threadId: string) => Answer<Thread>;
   /** The HTML body of a message, given its id. */
   messageBody?: (messageId: string) => Answer<MessageBody>;
+  /** Whether the AI is set up: not, unless the test says so. */
+  aiStatus?: () => Answer<AiStatus>;
+  /** The stream of the summaries of a thread, given what the app asked and its signal. */
+  threadSummaries?: (url: URL, signal: AbortSignal | undefined) => Answer;
   mailboxes?: () => Answer<MailboxList>;
   /** The providers the server has a client for. */
   mailProviders?: () => Answer<MailProviderList>;
@@ -115,6 +120,8 @@ interface FakeRequest {
   url: URL;
   /** What stands for `:id` in the route's path. */
   id: string;
+  /** Cut when the app stops waiting for the answer. */
+  signal: AbortSignal | undefined;
 }
 
 type FakeRoute = (request: FakeRequest) => Answer<object>;
@@ -139,6 +146,22 @@ function findRoute(routes: Record<string, FakeRoute>, method: string, path: stri
   return undefined;
 }
 
+/** The fetch of the browser, answering from `routes`: a request no route expects fails, naming it. */
+function fetchFrom(routes: Record<string, FakeRoute>) {
+  return vi.fn(async (input: string, init?: RequestInit) => {
+    const url = new URL(input, window.location.origin);
+    const method = init?.method ?? 'GET';
+    const found = findRoute(routes, method, url.pathname);
+    if (found === undefined) {
+      throw new Error(`The fake api has no route for ${method} ${url.pathname}`);
+    }
+    const sent: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    const signal = init?.signal ?? undefined;
+    const body = await found.route({ sent, url, id: found.id, signal });
+    return body instanceof Response ? body : Response.json(body);
+  });
+}
+
 /**
  * Answers the app's requests to the api as the given functions say, and records them. A request
  * no route expects fails, naming it. The events of the server are told by the test, through
@@ -148,6 +171,8 @@ export function fakeApi({
   threadPages = noThread,
   thread = notFound,
   messageBody = apiError(404, 'MESSAGE_NOT_FOUND'),
+  aiStatus = () => ({ configured: false }),
+  threadSummaries = apiError(409, 'AI_NOT_CONFIGURED'),
   mailboxes = () => testMailboxes,
   mailProviders = () => ({ providers: ['gmail'] }),
   startMailboxConnection = serverError,
@@ -175,6 +200,8 @@ export function fakeApi({
     'GET /api/threads': ({ url }) => threadPages(url),
     'GET /api/threads/:id': ({ id }) => thread(id),
     'GET /api/messages/:id/body': ({ id }) => messageBody(id),
+    'GET /api/ai/status': () => aiStatus(),
+    'GET /api/threads/:id/summaries': ({ url, signal }) => threadSummaries(url, signal),
     'GET /api/mailboxes': () => mailboxes(),
     'GET /api/mail-providers': () => mailProviders(),
     'POST /api/mailboxes/connection': ({ sent }) => startMailboxConnection(sent),
@@ -198,17 +225,7 @@ export function fakeApi({
     'POST /api/auth/totp/secret': () => authenticatorSecret(),
     'PUT /api/auth/totp': ({ sent }) => authenticatorReplacement(sent),
   };
-  const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
-    const url = new URL(input, window.location.origin);
-    const method = init?.method ?? 'GET';
-    const found = findRoute(routes, method, url.pathname);
-    if (found === undefined) {
-      throw new Error(`The fake api has no route for ${method} ${url.pathname}`);
-    }
-    const sent: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-    const body = await found.route({ sent, url, id: found.id });
-    return body instanceof Response ? body : Response.json(body);
-  });
+  const fetchMock = fetchFrom(routes);
   vi.stubGlobal('fetch', fetchMock);
   // The server's events too: a test tells them through serverEvents().
   FakeEventSource.opened = [];

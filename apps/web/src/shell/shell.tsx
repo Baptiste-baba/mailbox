@@ -1,5 +1,7 @@
 import { ColumnResizeHandle, ResizableColumn, ResizableColumns, useColumnRef } from '@mailbox/ui';
+import { usePrefetchQuery } from '@tanstack/react-query';
 import { CatchBoundary, Outlet } from '@tanstack/react-router';
+import { aiStatusQuery } from '../api/ai-status-query.ts';
 import { useServerEvents } from '../api/use-server-events.ts';
 import { ComposeDraftProvider, useOpenComposer } from '../features/compose/index.ts';
 import { useShortcut } from '../use-shortcut.ts';
@@ -17,10 +19,12 @@ import { useVisibleHeight } from './use-visible-height.ts';
  * Frame of the app around every screen: the sidebar beside the screen on a computer, the screen
  * alone on a phone, upright or turned, with the sidebar in a menu. The new mail being written lives
  * here, so that moving between screens, or turning the phone, keeps it, and so does listening to
- * the server, so that every screen follows what changes.
+ * the server, so that every screen follows what changes. Whether the AI is set up is asked as the
+ * app opens, so that the box of a summary never comes after the thread it sums up.
  */
 export function Shell() {
   useServerEvents();
+  usePrefetchQuery(aiStatusQuery);
   const layout = useLayout();
   const openComposer = useOpenComposer();
   // Here rather than on the "Nouveau mail" button, which is not on screen in every layout.

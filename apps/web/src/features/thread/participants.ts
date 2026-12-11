@@ -1,4 +1,4 @@
-import type { MailAddress, Message } from '@mailbox/shared';
+import { isSameAddress, type MailAddress, type Message } from '@mailbox/shared';
 import { displayName } from '../../display-name.ts';
 import { fr } from '../../i18n/fr.ts';
 import { LOCALE } from '../../locale.ts';
@@ -7,7 +7,7 @@ const nameList = new Intl.ListFormat(LOCALE, { style: 'long', type: 'conjunction
 
 /** Whether a person is the owner of the mailbox, whatever the case of the address. */
 export function isOwn(person: MailAddress, ownAddress: string | undefined): boolean {
-  return person.address.toLowerCase() === ownAddress?.toLowerCase();
+  return ownAddress !== undefined && isSameAddress(person.address, ownAddress);
 }
 
 // Full names: a first name means nothing for a sender such as "Équipe recrutement Nébula".

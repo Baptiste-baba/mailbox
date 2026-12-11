@@ -21,6 +21,7 @@ describe('summaryEventSchema', () => {
     { type: 'failed', part: 'conversation', code: 'AI_CREDIT_EXHAUSTED' },
     { type: 'failed', part: 'messages', code: 'AI_UNAVAILABLE' },
     { type: 'failed', part: 'conversation', code: 'AI_KEY_REJECTED' },
+    { type: 'heartbeat' },
   ])('accepts %j', (event) => {
     expect(summaryEventSchema.safeParse(event).success).toBe(true);
   });

@@ -55,7 +55,7 @@ function OpenThread({ thread }: { thread: Thread }) {
           {onlyMessage === undefined ? (
             <Conversation thread={thread} mailbox={mailbox} />
           ) : (
-            <SingleMessage subject={thread.subject} message={onlyMessage} mailbox={mailbox} />
+            <SingleMessage thread={thread} message={onlyMessage} mailbox={mailbox} />
           )}
         </article>
       </div>

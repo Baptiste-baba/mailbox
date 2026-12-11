@@ -1,7 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { CONVERSATION_SUMMARY } from '@mailbox/ai';
 import { aiSummary, message } from '@mailbox/db';
-import { summaryEventSchema } from '@mailbox/shared';
+import { SUMMARIES_HEARTBEAT_MS, summaryEventSchema } from '@mailbox/shared';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { GENERATION_DELAY_MS } from '../src/summaries/summaries.service.ts';
@@ -35,6 +35,21 @@ function openStream(threadId: string, leaving?: AbortSignal): Promise<Response> 
   return fetch(summariesUrl(suite.api, threadId), init);
 }
 
+/** Reads a stream until the api tells a heartbeat. */
+async function untilHeartbeat(response: Response): Promise<void> {
+  if (response.body === null) {
+    throw new Error('The stream has no body');
+  }
+  let told = '';
+  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    told += chunk;
+    if (told.includes('data: {"type":"heartbeat"}')) {
+      return;
+    }
+  }
+  throw new Error('The stream ended without a heartbeat');
+}
+
 async function keptOf(threadId: string) {
   return keptSummaries(suite.database, await storedMessageIds(suite.database, threadId));
 }
@@ -66,6 +81,23 @@ describe('the summaries of a thread the reader leaves', () => {
     await vi.waitFor(() => expect(request?.signal?.aborted).toBe(true));
     expect(await keptOf(threadId)).toEqual([]);
   });
+});
+
+describe('the summaries of a thread Claude keeps silent', () => {
+  it(
+    'carry a heartbeat meanwhile, for the reader to know the connection lives',
+    async () => {
+      const threadId = await insertThread(1);
+      suite.claude.conversation.reply(['<resume>Camille '], 'stall');
+      const leaving = new AbortController();
+      const response = await openStream(threadId, leaving.signal);
+
+      await untilHeartbeat(response);
+
+      leaving.abort();
+    },
+    SUMMARIES_HEARTBEAT_MS + 5000,
+  );
 });
 
 describe('the summaries of a thread when Claude fails', () => {

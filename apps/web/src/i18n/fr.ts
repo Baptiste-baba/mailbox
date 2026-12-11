@@ -7,6 +7,7 @@ import { login, setup } from './fr/login.ts';
 import { mailboxes } from './fr/mailboxes.ts';
 import { settings } from './fr/settings.ts';
 import { sidebar } from './fr/sidebar.ts';
+import { summaries } from './fr/summaries.ts';
 import { thread } from './fr/thread.ts';
 
 /**
@@ -19,6 +20,7 @@ export const fr = {
   sidebar,
   inbox,
   thread,
+  summaries,
   compose,
   auth,
   authenticator,

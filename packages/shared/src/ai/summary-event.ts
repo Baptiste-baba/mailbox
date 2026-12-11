@@ -21,6 +21,12 @@ export const timeZoneSchema = z.string().refine(isKnownTimeZone, 'Unknown time z
 
 export const summariesQuerySchema = z.object({ timeZone: timeZoneSchema });
 
+/**
+ * How often the api tells a heartbeat while a stream of summaries is open, Claude silent or not: a
+ * reader that hears nothing for several of these knows the connection is dead.
+ */
+export const SUMMARIES_HEARTBEAT_MS = 5000;
+
 /** The summaries of a thread, told as they come: the conversation grows, the messages come in batches. */
 export const summaryEventSchema = z.discriminatedUnion('type', [
   z.object({
@@ -43,6 +49,10 @@ export const summaryEventSchema = z.discriminatedUnion('type', [
         summary: z.string().nullable(),
       }),
     ),
+  }),
+  z.object({
+    /** Tells the reader the stream is alive: nothing to do. */
+    type: z.literal('heartbeat'),
   }),
   z.object({
     type: z.literal('failed'),
