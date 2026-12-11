@@ -123,6 +123,21 @@ describe('app installed on an iPhone turned sideways', () => {
     const mail = screen.getByRole('main').element();
     expect(mail.getBoundingClientRect().right).toBe(844 - SCREEN_SIDE);
   });
+
+  test('keeps the menu clear of the camera on its side, at its usual width', async () => {
+    document.documentElement.style.setProperty('--screen-left', `${SCREEN_SIDE}px`);
+    fakeThreads(3);
+    await page.viewport(844, 390);
+    const { screen } = await renderApp('/inbox');
+    await screen.getByRole('button', { name: 'Ouvrir le menu' }).click();
+    const menu = screen.getByRole('navigation', { name: 'Navigation' });
+    await expect.element(menu).toBeVisible();
+    await Promise.all(document.getAnimations().map((animation) => animation.finished));
+
+    const { left, width } = menu.element().getBoundingClientRect();
+    expect(left).toBe(SCREEN_SIDE);
+    expect(width).toBe(340);
+  });
 });
 
 describe('app installed on an iPad', () => {
