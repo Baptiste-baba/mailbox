@@ -32,14 +32,43 @@ not needed.
 4. Start everything with `docker compose up --detach`.
 
 The app then listens on `127.0.0.1:3000` (or `MAILBOX_PORT`), reachable from the machine itself
-only. Put an HTTPS endpoint in front of it, such as `tailscale serve`, to reach it from other devices,
-and open the app at the address set in `MAILBOX_URL`. Passkeys are tied to the host name of that
-address: changing it later stops every passkey from working.
+only. Put an HTTPS endpoint in front of it to reach it from other devices, such as the Tailscale
+container below, and open the app at the address set in `MAILBOX_URL`. Passkeys are tied to the
+host name of that address: changing it later stops every passkey from working.
 
-Each service has a memory and CPU limit (1.4 GB of memory in total), restarts on its own after a
-failure, and, for the api and the worker, runs without any Linux privilege on a read-only filesystem.
+Each service has a memory and CPU limit (1.4 GB of memory in total, 1.5 GB with Tailscale) and
+restarts on its own after a failure. The api, the worker and Tailscale run without any Linux
+privilege, the api and the worker on a read-only filesystem.
 With a mailbox of 10,000 mails, the api and the worker each use about 70 MB of memory at rest, the
 worker up to 130 MB while it copies a mailbox, and the database takes about 80 MB of disk.
+
+### Its own address on a tailnet
+
+With [Tailscale](https://tailscale.com), the app can join your tailnet as a machine of its own,
+named `mail`: your devices open it at `https://mail.<your-tailnet>.ts.net`, with a valid HTTPS
+certificate, and no one outside the tailnet can reach it. Tailscale need not be installed on the
+machine: it runs in a container of MailBox. Before starting the app for the first time:
+1. In the Tailscale admin console, on the DNS page, enable MagicDNS and HTTPS certificates, and note
+   the name of your tailnet (`<your-tailnet>.ts.net`).
+2. In `.env`, set `COMPOSE_PROFILES=tailscale` and `MAILBOX_URL=https://mail.<your-tailnet>.ts.net`.
+3. Create the folder holding the identity of the machine on the tailnet, for the user the container
+   runs as:
+
+   ```bash
+   mkdir -p data/tailscale
+   sudo chown 1000:1000 data/tailscale
+   ```
+
+4. Start everything with `docker compose up --detach`, then run `docker compose logs tailscale`: its
+   last lines show a link, to open within 10 minutes, to sign in to Tailscale and add the machine to
+   your tailnet. Past that, the container starts again with a new link.
+5. In the admin console, on the Machines page, open the menu of `mail` and choose "Disable key
+   expiry". Otherwise Tailscale signs the machine out after 180 days, and the app stays out of reach
+   until you sign it in again.
+
+The first visit takes a few seconds, while Tailscale gets the certificate. If your tailnet already
+has a machine named `mail`, Tailscale names this one `mail-1`: set `MAILBOX_URL` to match, and run
+`docker compose up --detach` again before creating your account.
 
 ### Creating your account
 
