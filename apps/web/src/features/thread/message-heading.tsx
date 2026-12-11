@@ -65,8 +65,10 @@ export function MessageHeading({
 }
 
 /**
- * A folded message on one line: who sent it, its summary once there is one, else the start of its
- * text, and when. Spans alone.
+ * A folded message: who sent it, its summary once there is one, else the start of its text, and
+ * when. On a computer, all on one line. On a phone, the name and the date keep the first line and
+ * the summary goes under, on two lines at most: beside the name it would get a few characters.
+ * Spans alone.
  */
 export function FoldedMessageHeading({
   message,
@@ -75,17 +77,25 @@ export function FoldedMessageHeading({
   summary,
 }: MessageHeadingProps & { summary: SummaryState | undefined }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3.5">
+    <span className="flex min-w-0 flex-1 items-center gap-3.5 phone:items-start">
       <SenderAvatar message={message} ownAddress={ownAddress} />
-      <span className="flex-none font-semibold">{senderName(message, ownAddress)}</span>
-      {summary?.status === 'done' ? (
-        <FoldedSummary summary={summary.summary} />
-      ) : (
-        <span className="min-w-0 flex-1 truncate text-small text-ink-2">
-          {message.bodyText.slice(0, FOLDED_LENGTH).replace(/\s+/g, ' ').trim()}
+      <span className="grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3.5 phone:grid-cols-[1fr_auto] phone:gap-y-1">
+        <span className="font-semibold whitespace-nowrap phone:truncate">
+          {senderName(message, ownAddress)}
         </span>
-      )}
-      <MessageDate message={message} now={now} />
+        <span className="min-w-0 phone:order-last phone:col-span-full">
+          {summary?.status === 'done' ? (
+            <FoldedSummary summary={summary.summary} />
+          ) : (
+            <span className="block truncate text-small text-ink-2 phone:line-clamp-2 phone:whitespace-normal">
+              {message.bodyText.slice(0, FOLDED_LENGTH).replace(/\s+/g, ' ').trim()}
+            </span>
+          )}
+        </span>
+        <span className="justify-self-end">
+          <MessageDate message={message} now={now} />
+        </span>
+      </span>
     </span>
   );
 }
