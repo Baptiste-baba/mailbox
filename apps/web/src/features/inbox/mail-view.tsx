@@ -26,19 +26,8 @@ export function MailView() {
       <Outlet />
     </main>
   );
-  if (layout === 'phone') {
-    return <PhoneStack list={list} pane={pane} />;
-  }
-  if (layout === 'landscape') {
-    return (
-      <div className="flex h-full">
-        <div className="relative w-92 flex-none border-r border-line">
-          {list}
-          <NewMailFloatingButton />
-        </div>
-        <div className="min-w-0 flex-1">{pane}</div>
-      </div>
-    );
+  if (layout !== 'desktop') {
+    return <CompactMailView upright={layout === 'phone'} list={list} pane={pane} />;
   }
   return (
     <ResizableColumns id="mail-view">
@@ -53,19 +42,32 @@ export function MailView() {
   );
 }
 
+interface CompactMailViewProps {
+  /** On a phone held upright, rather than turned sideways. */
+  upright: boolean;
+  list: ReactNode;
+  pane: ReactNode;
+}
+
 /**
- * The list with "Nouveau" floating over it, or what was opened from it over the whole screen. The
- * list stays laid out under it, only invisible, so that coming back finds it scrolled where it was.
+ * Upright, the list with "Nouveau" floating over it, or what was opened from it over the whole
+ * screen; sideways, the two side by side. The same elements either way, so that turning the phone
+ * keeps the list where it was scrolled and the open mail as it was. Upright, the list stays laid
+ * out under what was opened, only invisible, so that coming back finds it scrolled where it was.
  */
-function PhoneStack({ list, pane }: { list: ReactNode; pane: ReactNode }) {
-  const listShown = useMatch({ from: '/_shell/$view/', shouldThrow: false }) !== undefined;
+function CompactMailView({ upright, list, pane }: CompactMailViewProps) {
+  const onList = useMatch({ from: '/_shell/$view/', shouldThrow: false }) !== undefined;
+  const listShown = onList || !upright;
+  const paneShown = !onList || !upright;
   return (
-    <div className="relative h-full">
-      <div className={listShown ? 'h-full' : 'invisible h-full'}>
+    <div className="relative flex h-full">
+      <div
+        className={`relative flex-none ${upright ? 'w-full' : 'w-92 border-r border-line'} ${listShown ? '' : 'invisible'}`}
+      >
         {list}
         {listShown && <NewMailFloatingButton />}
       </div>
-      {!listShown && <div className="absolute inset-0">{pane}</div>}
+      {paneShown && <div className={upright ? 'absolute inset-0' : 'min-w-0 flex-1'}>{pane}</div>}
     </div>
   );
 }

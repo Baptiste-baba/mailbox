@@ -1,11 +1,10 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BUBBLE_TITLE_SIZE,
-  COLLAPSE_DISTANCE,
   COLLAPSED_FROM,
   type CollapseFrame,
+  collapseDistance,
   collapseFrame,
-  REST_TITLE_SIZE,
+  collapseProgress,
 } from './header-collapse-frame.ts';
 
 /** From beside ☰ to inside its bubble, the title moves this far to the right. */
@@ -41,6 +40,20 @@ export function useHeaderParts(): HeaderParts {
   return useMemo(() => ({ title, chip, badge, bubble, segment, tabs, search }), []);
 }
 
+/** How far `scroller` can scroll. */
+function scrollRange(scroller: HTMLElement): number {
+  return scroller.scrollHeight - scroller.clientHeight;
+}
+
+/** How much the title shrinks into its bubble, where it takes the size of body text. */
+function bubbleTitleScale(title: HTMLElement | null): number {
+  if (title === null) {
+    return 1;
+  }
+  const bodySize = getComputedStyle(document.documentElement).getPropertyValue('--text-body');
+  return Number.parseFloat(bodySize) / Number.parseFloat(getComputedStyle(title).fontSize);
+}
+
 function place(part: Part, transform: string, opacity: number) {
   if (part.current !== null) {
     part.current.style.transform = transform;
@@ -50,8 +63,8 @@ function place(part: Part, transform: string, opacity: number) {
 
 // Transforms and opacity only, read from widths that do not change while the list scrolls: the
 // browser never lays the page out again for a frame.
-function paint(parts: HeaderParts, frame: CollapseFrame) {
-  const scale = 1 - (1 - BUBBLE_TITLE_SIZE / REST_TITLE_SIZE) * frame.shrink;
+function paint(parts: HeaderParts, frame: CollapseFrame, titleScale: number) {
+  const scale = 1 - (1 - titleScale) * frame.shrink;
   const shift = TITLE_SHIFT * frame.shrink;
   const titleWidth = parts.title.current?.offsetWidth ?? 0;
   const badgeWidth = parts.badge.current?.offsetWidth ?? 0;
@@ -59,9 +72,11 @@ function paint(parts: HeaderParts, frame: CollapseFrame) {
   place(parts.title, `translateX(${shift}px) scale(${scale})`, 1);
   place(parts.chip, `translateX(${afterTitle + CHIP_GAP}px)`, 1 - frame.chipOut);
   place(parts.badge, `translateX(${afterTitle + BADGE_GAP}px)`, frame.badgeIn);
-  const bubbleTitle = (titleWidth * BUBBLE_TITLE_SIZE) / REST_TITLE_SIZE;
   const bubbleWidth =
-    BUBBLE_PADDING + bubbleTitle + (badgeWidth > 0 ? BADGE_GAP + badgeWidth : 0) + BUBBLE_PADDING;
+    BUBBLE_PADDING +
+    titleWidth * titleScale +
+    (badgeWidth > 0 ? BADGE_GAP + badgeWidth : 0) +
+    BUBBLE_PADDING;
   if (parts.bubble.current !== null) {
     parts.bubble.current.style.width = `${bubbleWidth}px`;
   }
@@ -74,12 +89,43 @@ function paint(parts: HeaderParts, frame: CollapseFrame) {
 /** Never half way: between the two states, the header goes on to the nearest. */
 function settle(scroller: HTMLElement, reducedMotion: boolean) {
   const top = scroller.scrollTop;
-  if (top > 0 && top < COLLAPSE_DISTANCE) {
+  const distance = collapseDistance(scrollRange(scroller));
+  if (top > 0 && top < distance) {
     scroller.scrollTo({
-      top: top < COLLAPSE_DISTANCE / 2 ? 0 : COLLAPSE_DISTANCE,
+      top: top < distance / 2 ? 0 : distance,
       behavior: reducedMotion ? 'auto' : 'smooth',
     });
   }
+}
+
+/**
+ * Calls `render` once a frame while `scroller` scrolls, and `settleNow` once the scroll ends: finger
+ * lifted and momentum spent, where the browser tells it; a pause in the scroll elsewhere. Returns
+ * how to stop.
+ */
+function followScroll(scroller: HTMLElement, render: () => void, settleNow: () => void) {
+  let frame = 0;
+  const renderFrame = () => {
+    frame = 0;
+    render();
+  };
+  const endsScroll = 'onscrollend' in scroller;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+  const onScroll = () => {
+    frame ||= requestAnimationFrame(renderFrame);
+    if (!endsScroll) {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settleNow, SETTLE_DELAY);
+    }
+  };
+  scroller.addEventListener('scroll', onScroll, { passive: true });
+  scroller.addEventListener('scrollend', settleNow);
+  return () => {
+    scroller.removeEventListener('scroll', onScroll);
+    scroller.removeEventListener('scrollend', settleNow);
+    cancelAnimationFrame(frame);
+    clearTimeout(settleTimer);
+  };
 }
 
 /**
@@ -95,39 +141,17 @@ export function useHeaderCollapse(
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const progressOf = () =>
-      scroller === null ? 0 : Math.min(1, Math.max(0, scroller.scrollTop / COLLAPSE_DISTANCE));
-    let frame = 0;
+    const titleScale = bubbleTitleScale(parts.title.current);
     const render = () => {
-      frame = 0;
-      const progress = progressOf();
-      paint(parts, collapseFrame(progress, reducedMotion.matches));
+      const progress =
+        scroller === null ? 0 : collapseProgress(scroller.scrollTop, scrollRange(scroller));
+      paint(parts, collapseFrame(progress, reducedMotion.matches), titleScale);
       setCollapsed(progress > COLLAPSED_FROM);
     };
     render();
-    if (scroller === null) {
-      return;
-    }
-    // The end of the scroll, finger lifted and momentum spent, where the browser tells it; a pause
-    // in the scroll elsewhere.
-    const settleNow = () => settle(scroller, reducedMotion.matches);
-    const endsScroll = 'onscrollend' in scroller;
-    let settleTimer: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => {
-      frame ||= requestAnimationFrame(render);
-      if (!endsScroll) {
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(settleNow, SETTLE_DELAY);
-      }
-    };
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    scroller.addEventListener('scrollend', settleNow);
-    return () => {
-      scroller.removeEventListener('scroll', onScroll);
-      scroller.removeEventListener('scrollend', settleNow);
-      cancelAnimationFrame(frame);
-      clearTimeout(settleTimer);
-    };
+    return scroller === null
+      ? undefined
+      : followScroll(scroller, render, () => settle(scroller, reducedMotion.matches));
   }, [scroller, parts, layoutKey]);
   return collapsed;
 }

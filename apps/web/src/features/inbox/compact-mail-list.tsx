@@ -19,9 +19,17 @@ export function CompactMailList({ filters }: { filters: ThreadFilters }) {
   const collapsed = useHeaderCollapse(scroller, parts, `${title} ${unreadCount}`);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* Before the threads, so that ☰ comes first from the keyboard too. */}
+      <CollapsingTitle
+        title={title}
+        unreadCount={unreadCount}
+        filter={filter}
+        onChoose={choose}
+        parts={parts}
+        collapsed={collapsed}
+        onBackToTop={() => scroller?.scrollTo({ top: 0, behavior: 'smooth' })}
+      />
       <ThreadList
-        // A new view starts at its top, not at the scroll position of the previous one.
-        key={`${filters.view}-${filters.mailboxId}-${filters.unreadOnly}`}
         filters={filters}
         header={
           <CompactListHeader
@@ -33,15 +41,6 @@ export function CompactMailList({ filters }: { filters: ThreadFilters }) {
           />
         }
         onScroller={setScroller}
-      />
-      <CollapsingTitle
-        title={title}
-        unreadCount={unreadCount}
-        filter={filter}
-        onChoose={choose}
-        parts={parts}
-        collapsed={collapsed}
-        onBackToTop={() => scroller?.scrollTo({ top: 0, behavior: 'smooth' })}
       />
     </div>
   );

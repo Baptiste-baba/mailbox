@@ -17,11 +17,7 @@ export function MailList() {
   return (
     <>
       <MailListHeader filters={filters} />
-      {/* A new view starts at its top, not at the scroll position of the previous one. */}
-      <ThreadList
-        key={`${filters.view}-${filters.mailboxId}-${filters.unreadOnly}`}
-        filters={filters}
-      />
+      <ThreadList filters={filters} />
     </>
   );
 }

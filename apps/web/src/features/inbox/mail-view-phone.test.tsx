@@ -135,6 +135,37 @@ describe('mail view on a phone turned sideways', () => {
   });
 });
 
+describe('turning the phone', () => {
+  test('keeps the list where it was scrolled', async () => {
+    fakeThreads(40);
+    await page.viewport(390, 844);
+    const { screen } = await renderApp('/inbox');
+    await expect.element(screen.getByText('Sujet thread-0', { exact: true })).toBeVisible();
+    const scroller = threadListScroller(screen);
+    scroller.scrollTop = 1200;
+
+    await page.viewport(844, 390);
+
+    await expect.element(screen.getByRole('main')).toBeVisible();
+    expect(threadListScroller(screen)).toBe(scroller);
+    expect(scroller.scrollTop).toBe(1200);
+  });
+
+  test('keeps the open thread as it was, without showing it again', async () => {
+    fakeThreads(3);
+    await page.viewport(390, 844);
+    const { screen } = await renderApp('/inbox/thread-1');
+    const mail = screen.getByRole('article');
+    await expect.element(mail).toBeVisible();
+    const shown = mail.element();
+
+    await page.viewport(844, 390);
+
+    await expect.element(screen.getByText('Sujet thread-2', { exact: true })).toBeVisible();
+    expect(mail.element()).toBe(shown);
+  });
+});
+
 describe('new mail across layouts', () => {
   test('keeps what was written when the window changes layout', async () => {
     fakeThreads(3);
