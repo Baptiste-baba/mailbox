@@ -69,7 +69,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       # The port below only listens on this machine: whatever reaches the api is a local HTTPS endpoint,
-      # through Docker's gateway. Its X-Forwarded-For tells which device signs in.
+      # through Docker's gateway, or the tailscale service below, on the network of this project.
+      # Its X-Forwarded-For tells which device signs in.
       TRUSTED_PROXIES: loopback, uniquelocal
     # Reachable from this machine only: an HTTPS endpoint on it, such as `tailscale serve`, exposes the app.
     ports:
@@ -120,3 +121,60 @@ services:
         limits:
           cpus: "1"
           memory: 256M
+
+  # Optional, started with COMPOSE_PROFILES=tailscale in .env: joins the app to a tailnet as a
+  # machine of its own, named mail, and serves it there over HTTPS: https://mail.<tailnet>.ts.net.
+  tailscale:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    profiles: [tailscale]
+    restart: unless-stopped
+    # Userspace networking, the image's default, needs no Linux privilege. The filesystem stays
+    # writable: Compose writes the serve configuration below into the container when creating it.
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+      - /var/run/tailscale:uid=1000,gid=1000
+    environment:
+      TS_HOSTNAME: mail
+      TS_STATE_DIR: /var/lib/tailscale
+      # Without it, every start would ask for a new sign-in to Tailscale.
+      TS_AUTH_ONCE: "true"
+      # How long the sign-in link of the first start stays valid, after which the container starts
+      # again with a new one. Tailscale's default, a minute, is too short to open it.
+      TS_BOOT_TIMEOUT: 10m
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    configs:
+      - source: tailscale-serve
+        target: /config/serve.json
+        uid: "1000"
+        gid: "1000"
+        mode: 0400
+    # The identity of the machine on the tailnet: whoever holds it can pose as it.
+    volumes:
+      - ./data/tailscale:/var/lib/tailscale
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, http://127.0.0.1:9002/healthz]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+
+configs:
+  # Tailscale replaces ${TS_CERT_DOMAIN}, written $$ here for Compose, with the machine's address.
+  tailscale-serve:
+    content: |
+      {
+        "TCP": {"443": {"HTTPS": true}},
+        "Web": {"$${TS_CERT_DOMAIN}:443": {"Handlers": {"/": {"Proxy": "http://api:3000"}}}}
+      }
