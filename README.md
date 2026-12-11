@@ -168,6 +168,15 @@ under a strict Content Security Policy. The app installs as a PWA (home screen o
 window on a computer) and opens offline; browsers only allow this over HTTPS, so put the api behind
 an HTTPS endpoint such as `tailscale serve`. A new version applies the next time the app is opened.
 
+The app arranges itself to the size of its window, whatever the device. Narrower than 768 px, it
+shows one screen at a time, the list first, with the sidebar in the ☰ menu and "Nouveau mail"
+floating at the bottom right. Lower than 500 px, as on a phone turned sideways, it shows the list
+beside the open mail. Larger, it shows the sidebar, the list and the mail side by side.
+
+To install it on a phone, open the address set in `MAILBOX_URL`, then:
+- on an iPhone, in Safari: Share › Add to Home Screen;
+- on Android, in Chrome: ⋮ › Add to home screen, then Install.
+
 ## Reading mail
 
 A mail shows as its sender designed it, on a white sheet whatever the theme. Its HTML is cleaned of
@@ -202,7 +211,8 @@ writable by that user.
 ## Mac app
 
 The Mac app (macOS 13.3 or later) carries the web app inside itself. It is not signed yet: open it
-the first time with right-click, then Open.
+the first time with right-click, then Open. Its window narrows down to 360 px, where the app shows
+one screen at a time, as on a phone.
 
 Building it needs Rust through rustup (the version, pinned in
 `apps/desktop/src-tauri/rust-toolchain.toml`, installs itself on first use) and the Xcode command
@@ -254,6 +264,23 @@ file, and the api and the worker read it on top of `.env.development`.
 
 `http://localhost:5173/design.html` shows every design token and interface component in both
 themes. It exists in development only.
+
+To try the app on a phone, serve it over HTTPS: a phone signs in and installs the app over HTTPS
+only. With `pnpm dev` running for the database and the worker, build the app and start a second api
+that serves it, at an address of your Tailscale network:
+
+```bash
+pnpm build
+API_PORT=3100 WEB_DIRECTORY=apps/web/dist TRUSTED_PROXIES=loopback \
+  MAILBOX_URL=https://<machine>.<tailnet>.ts.net:8443 \
+  node --env-file .env.development apps/api/dist/main.js
+tailscale serve --bg --https=8443 3100
+```
+
+Then open that address on the phone and sign in with your password and a code: passkeys created on
+`localhost` do not work at another address. To try a change, run `pnpm build` again and restart that
+api; an installed app takes the new version the next time it opens. To stop serving it, run
+`tailscale serve --https=8443 off`.
 
 | Command              | Purpose                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------- |
