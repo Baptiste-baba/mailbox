@@ -16,7 +16,8 @@ interface SidePanelProps {
  * A panel sliding in from the left over the page, dimmed beside it, on the native `<dialog>`: the
  * keyboard stays inside while it is open, and comes back to where it was once it closes. Unlike a
  * dialog, a touch beside it closes it: nothing is typed in it that could be lost. Its content is
- * only there while it is open.
+ * only there while it is open. On a phone turned with its camera on the left, the content keeps
+ * clear of the camera, and the panel runs under it.
  */
 export function SidePanel({ open, onClose, label, closeLabel, children }: SidePanelProps) {
   const modal = useModalDialog(open, onClose);
@@ -28,7 +29,7 @@ export function SidePanel({ open, onClose, label, closeLabel, children }: SidePa
     >
       {open && (
         <div className="flex h-full">
-          <div className="h-full w-85 max-w-[88vw] flex-none rounded-r-xl bg-chrome text-ink shadow-card motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:-translate-x-full">
+          <div className="h-full w-[calc(--spacing(85)+var(--screen-left))] max-w-[88vw] flex-none rounded-r-xl bg-chrome pl-(--screen-left) text-ink shadow-card motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:starting:-translate-x-full">
             {children}
           </div>
           {/* The dimmed page: a button of its own, so that it closes the panel from any input. */}
