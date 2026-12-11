@@ -106,6 +106,13 @@ résumés.
 
 ## Ce qui est décidé
 
+> **Révisé le 2026-12-11, après l'essai sur la vraie boîte (décisions du PO)** : le résumé ne se fait
+> plus à l'ouverture mais **sur demande**, par un bouton « Résumer » de la barre d'outils du mail
+> (raccourci S). Un fil déjà résumé est **suivi** : son résumé s'affiche de lui-même et se met à
+> jour quand une réponse arrive. Ce qui suit sur « à l'ouverture » vaut désormais pour ces fils
+> suivis et pour le clic. Détail dans le plan (couches A9 et A10). Le résumé détaillé des
+> newsletters (« l'essentiel ») fera un chantier à part, après la fusion.
+
 **Accès à Claude**
 - Dépendance `@anthropic-ai/sdk`, version exacte, publiée depuis au moins une semaine au moment de
   l'installation (prudence déjà appliquée aux dépendances du projet). L'Agent SDK n'est pas utilisé.

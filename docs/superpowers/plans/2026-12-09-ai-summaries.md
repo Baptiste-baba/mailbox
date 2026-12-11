@@ -27,6 +27,13 @@
    - Indisponible : « Résumé indisponible pour le moment. » + bouton « Réessayer ».
    - Clé refusée _(ajouté en A4)_ : « La clé API Claude est refusée : vérifie-la dans la configuration du serveur. »
 
+## Points tranchés avec le PO le 2026-12-11 (essai sur la vraie boîte)
+
+1. **Le résumé se fait sur demande**, plus à l'ouverture : aucun résumé sans un clic sur « Résumer » (bouton de la barre d'outils du mail, à côté de la traduction, raccourci S). Raison : beaucoup de mails ne l'intéressent pas, et deux appels coupés (fil quitté après la demi-seconde) ont été payés pour rien.
+2. **Un fil déjà résumé est suivi** : son résumé s'affiche de lui-même à chaque ouverture, et se met à jour tout seul quand une réponse arrive.
+3. **Sur téléphone**, le résumé d'un message replié (ou le début de son texte) passe sous le nom, sur deux lignes au plus (fait en A8b).
+4. **Résumé détaillé des newsletters** (« l'essentiel » : chaque sujet avec ce qu'il faut en retenir en deux ou trois phrases, sans autre bouton que « Résumer ») : petit chantier à part, **après la fusion** de celui-ci.
+
 ## Contraintes globales
 
 - Fichiers ≤ 300 lignes, fonctions ≤ 40 lignes et 3 niveaux d'imbrication, pas de `any`, pas de `as` sans commentaire, versions exactes, textes d'interface uniquement dans `apps/web/src/i18n/fr/`, valeurs visuelles uniquement par tokens, clair et sombre, 360 px.
@@ -206,6 +213,51 @@ Le PO crée d'abord une clé API dans la Console (nommée par exemple « MailBox
 - [ ] Tests (rouges) : sans IA configurée, aucun encadré et les replis montrent le début du texte ; mail seul → l'encadré est là dès l'ouverture (squelette), puis le texte s'écrit, puis « À toi » ; conversation → encadré, résumés des replis, petit encadré du message ouvert ; `conversationMissing` → « Pas de résumé pour ce mail. » ; `failed` crédit → texte du crédit, sans bouton ; `failed` indisponible → texte + « Réessayer » qui rouvre le flux ; corps du mail visible dans tous ces cas ; résumé contenant `<a href="https://x.example">clic</a>` affiché tel quel, aucun lien ; changer de fil coupe le flux précédent ; `TintedBox` à 360 px sans débordement.
 - [ ] Implémentation, textes de `fr/summaries.ts` validés par le PO à l'écran.
 - [ ] Vérification + captures clair/sombre à 1440 px, 1280 px et 360 px : mail seul en cours d'écriture puis fini, conversation, crédit épuisé ; taille du bundle initial avant/après.
+
+### A9 · Résumé sur demande : l'api
+
+**Fichiers :** `packages/shared/src/ai/summary-event.ts`, `packages/shared/src/mail/thread.ts`, `apps/api/src/threads/` (lecture d'un fil), `apps/api/src/summaries/` (service, lecture de ce qui est gardé), fabriques de fils des tests web.
+
+- Contrat :
+  - `summariesQuerySchema` gagne `ask` : booléen lu dans l'adresse, faux par défaut, vrai pour un clic sur « Résumer » ;
+  - nouvel événement `{ type: 'notRequested' }` ;
+  - `threadSchema` gagne `hasSummary: boolean` : un résumé est gardé pour au moins un message du fil, quels que soient le modèle et la version de la consigne, un « pas de résumé » compris.
+- Règle de l'api, quel que soit le client :
+  - **avec `ask`** : les résumés gardés, puis ceux qui manquent, faits **aussitôt** (pas de demi-seconde) ;
+  - **sans `ask`, fil suivi** (`hasSummary`) : les résumés gardés, puis ceux qui manquent, faits **après la demi-seconde** (J/K sur un fil suivi ne coûte rien) ;
+  - **sans `ask`, fil jamais résumé** : `notRequested`, puis fin du flux, sans appel à Claude.
+- `hasSummary` est lu dans la même requête que le fil (un `EXISTS` couvert par l'index de `ai_summary`), sans requête en plus.
+- Le web reste celui d'A7 ; il compile et ses tests passent (`notRequested` est accepté sans rien changer à l'écran). L'écran est branché en A10.
+
+- [ ] Tests (rouges, intégration sur `mailbox_test`, faux Claude) :
+  - fil jamais résumé, sans `ask` → `notRequested`, aucune requête au faux Claude ;
+  - avec `ask` → résumés faits, et une requête reçue même si le client part à 100 ms ;
+  - fil suivi, nouvelle réponse, sans `ask` → seuls la conversation et le nouveau message sont refaits ; client parti à 100 ms → aucune requête ;
+  - fil suivi dont les résumés viennent d'une ancienne version de consigne → refait sans `ask` ;
+  - lecture d'un fil : `hasSummary` faux avant, vrai après un résumé gardé, et après un « pas de résumé ».
+- [ ] Implémentation, vérification, relecture.
+
+### A10 · Résumé sur demande : l'écran
+
+**Fichiers :** `apps/web/src/features/thread/summaries/` (hook, état), barre d'outils du fil, `apps/web/src/shortcuts.ts`, `apps/web/src/i18n/fr/summaries.ts`.
+
+- Bouton « Résumer » (icône des résumés) dans la barre d'outils du mail, à côté de la traduction, sur ordinateur et téléphone ; infobulle « Résumer (S) » ; raccourci **S** déclaré dans `shortcuts.ts`. Absent sans IA configurée. Grisé dès qu'un encadré est là (en attente, en écriture, fait ou en échec).
+- Fil jamais résumé : aucun encadré, aucun flux ouvert ; les replis montrent le début du texte.
+- Clic ou S : flux ouvert avec `ask`, l'encadré apparaît (lignes d'attente) puis le résumé s'écrit ; le fil gardé en cache passe à `hasSummary: true`, pour que sa prochaine ouverture réserve l'encadré.
+- Fil suivi (`hasSummary`) : l'encadré réserve sa place dès l'ouverture (rien ne bouge) et le flux s'ouvre sans `ask`.
+- `notRequested` : aucun encadré. Quitter le fil coupe le flux, comme en A7.
+
+- [ ] Tests (rouges) :
+  - sans IA, pas de bouton ;
+  - fil jamais résumé : pas d'encadré et aucun flux ;
+  - clic → encadré, flux avec `ask`, texte ;
+  - S fait de même ;
+  - bouton grisé une fois l'encadré là ;
+  - fil suivi → encadré dès l'ouverture, flux sans `ask` ;
+  - `notRequested` → pas d'encadré ;
+  - zone tactile de 44 px sur téléphone.
+- [ ] Implémentation, textes validés à l'écran par le PO.
+- [ ] Captures clair/sombre, 1440 px et téléphone 360 × 780 : mail avant le clic, en cours d'écriture, fini.
 
 ### A8 · Vérification sur la vraie boîte et documentation
 
