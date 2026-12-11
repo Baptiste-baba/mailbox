@@ -1,3 +1,13 @@
+export { AI_STATUS_PATH, type AiStatus, aiStatusSchema } from './ai/ai-status.ts';
+export {
+  SUMMARIES_HEARTBEAT_MS,
+  type SummariesQuery,
+  type SummaryEvent,
+  summariesQuerySchema,
+  summaryEventSchema,
+  threadSummariesPath,
+  timeZoneSchema,
+} from './ai/summary-event.ts';
 export { type AuthStatus, authStatusSchema } from './auth/auth-status.ts';
 export { MIN_PASSWORD_LENGTH } from './auth/credentials.ts';
 export {
@@ -52,7 +62,7 @@ export {
   type ServerEvent,
   serverEventSchema,
 } from './events/server-event.ts';
-export { type MailAddress, mailAddressSchema } from './mail/mail-address.ts';
+export { isSameAddress, type MailAddress, mailAddressSchema } from './mail/mail-address.ts';
 export { MAIL_FRAME_PATH, MAIL_FRAME_POLICY } from './mail/mail-frame.ts';
 export {
   type AuthorizationCode,

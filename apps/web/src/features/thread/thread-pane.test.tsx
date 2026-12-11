@@ -38,6 +38,7 @@ const contract: Thread = {
     },
     finalVersion,
   ],
+  hasSummary: false,
 };
 
 /** Alex's answer to the final version. */

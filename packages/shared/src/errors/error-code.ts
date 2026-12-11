@@ -28,6 +28,10 @@ export const errorCodeSchema = z.enum([
   'MAILBOX_RECONNECTION_REQUIRED',
   'DATABASE_UNAVAILABLE',
   'INTERNAL_ERROR',
+  'AI_NOT_CONFIGURED',
+  'AI_CREDIT_EXHAUSTED',
+  'AI_UNAVAILABLE',
+  'AI_KEY_REJECTED',
 ]);
 
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

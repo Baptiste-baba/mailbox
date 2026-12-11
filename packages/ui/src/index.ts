@@ -46,5 +46,6 @@ export { Stepper } from './components/stepper.tsx';
 export { Swatch, type SwatchColor } from './components/swatch.tsx';
 export { SwatchPicker } from './components/swatch-picker.tsx';
 export { TextField } from './components/text-field.tsx';
+export { TintedBox } from './components/tinted-box.tsx';
 export { Toolbar, ToolbarGroup, ToolbarSeparator } from './components/toolbar.tsx';
 export { deviceStorage } from './device-storage.ts';

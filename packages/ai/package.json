@@ -1,0 +1,42 @@
+{
+  "name": "@mailbox/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/fake-claude.d.ts",
+      "default": "./dist/testing/fake-claude.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "typecheck": "tsc --noEmit",
+    "eval": "node --env-file-if-exists=../../.env.development.local eval/run-eval.ts",
+    "eval:sample": "node --env-file=../../.env.development --env-file-if-exists=../../.env.development.local eval/sample-local-mails.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0",
+    "@mailbox/shared": "workspace:*",
+    "html-to-text": "10.0.1",
+    "pino": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@mailbox/config": "workspace:*",
+    "@mailbox/db": "workspace:*",
+    "@types/html-to-text": "9.0.4",
+    "@types/node": "catalog:",
+    "drizzle-orm": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

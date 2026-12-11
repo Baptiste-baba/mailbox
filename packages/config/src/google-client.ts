@@ -1,10 +1,5 @@
 import * as z from 'zod';
-
-// Compose hands over a variable left unset as an empty text: the same as no variable.
-const optionalTextSchema = z
-  .string()
-  .optional()
-  .transform((text) => (text === '' ? undefined : text));
+import { optionalTextSchema } from './optional-text.ts';
 
 /**
  * The variables of the OAuth client of the installation at Google, for the schema of the

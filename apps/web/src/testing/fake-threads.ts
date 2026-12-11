@@ -19,6 +19,7 @@ function threadOf({ id, mailboxId, subject, sender }: ThreadSummary): Thread {
         attachments: [],
       },
     ],
+    hasSummary: false,
   };
 }
 

@@ -1,5 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { type ServerEvent, serverEventSchema } from '@mailbox/shared';
+import type * as z from 'zod';
 
 export interface EventStream {
   /** The next event the server tells, heartbeats left out. */
@@ -9,13 +10,35 @@ export interface EventStream {
   close: () => void;
 }
 
-function eventsOf(blocks: string[]): ServerEvent[] {
+function eventsOf<Event extends { type: string }>(
+  blocks: string[],
+  schema: z.ZodType<Event>,
+): Event[] {
   return blocks.flatMap((block) => {
     const data = block.split('\n').find((line) => line.startsWith('data: '));
-    const event =
-      data === undefined ? undefined : serverEventSchema.parse(JSON.parse(data.slice(6)));
+    const event = data === undefined ? undefined : schema.parse(JSON.parse(data.slice(6)));
     return event === undefined || event.type === 'heartbeat' ? [] : [event];
   });
+}
+
+/** Reads a stream the server ends by itself, such as the summaries of a thread: every event, in order. */
+export async function readEventsUntilEnd<Event extends { type: string }>(
+  url: string,
+  cookie: string,
+  schema: z.ZodType<Event>,
+): Promise<Event[]> {
+  return readEventsOf(await fetch(url, { headers: { cookie } }), schema);
+}
+
+/** Every event of a stream already open, read until the server ends it. */
+export async function readEventsOf<Event extends { type: string }>(
+  response: Response,
+  schema: z.ZodType<Event>,
+): Promise<Event[]> {
+  if (!response.ok) {
+    throw new Error(`The event stream answered HTTP ${response.status}`);
+  }
+  return eventsOf((await response.text()).split('\n\n'), schema);
 }
 
 /** Opens the stream of server events as a browser does, and reads its events as they come. */
@@ -33,7 +56,7 @@ export async function openEventStream(url: string, cookie: string): Promise<Even
     for await (const chunk of body) {
       const blocks = (buffered + chunk).split('\n\n');
       buffered = blocks.pop() ?? '';
-      told.push(...eventsOf(blocks));
+      told.push(...eventsOf(blocks, serverEventSchema));
       wake();
     }
   })();

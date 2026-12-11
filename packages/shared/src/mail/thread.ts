@@ -27,6 +27,12 @@ export const threadSchema = z.object({
   subject: z.string(),
   /** Oldest first. */
   messages: z.array(messageSchema).min(1),
+  /**
+   * Whether a summary is kept for one of its messages at least, whatever model and version of a
+   * prompt made it, the reason there is none included: the thread is followed, and its summaries
+   * come by themselves.
+   */
+  hasSummary: z.boolean(),
 });
 
 export type Attachment = z.infer<typeof attachmentSchema>;

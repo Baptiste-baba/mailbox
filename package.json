@@ -16,6 +16,7 @@
     "db:start": "docker compose --file compose.dev.yaml up --detach --wait",
     "db:generate": "pnpm --filter @mailbox/db generate",
     "db:migrate": "pnpm db:start && pnpm --filter @mailbox/db migrate",
+    "eval:ai": "pnpm --filter @mailbox/ai eval",
     "desktop:dev": "pnpm --filter @mailbox/desktop exec tauri dev",
     "desktop:build": "pnpm --filter @mailbox/desktop exec tauri build"
   },

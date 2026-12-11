@@ -33,5 +33,6 @@ export function toThread(stored: StoredThreadWithMessages): Thread {
       hasHtml: message.hasHtml,
       attachments: message.attachments,
     })),
+    hasSummary: stored.hasSummary,
   };
 }

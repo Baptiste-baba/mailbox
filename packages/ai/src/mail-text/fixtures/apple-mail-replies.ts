@@ -1,0 +1,1 @@
+export const appleMailHtmlReply = `<html><body><div>Parfait, à demain.</div><div><br><blockquote type="cite"><div>Le 3 nov. 2026 à 09:12, Camille Martin &lt;camille@example.org&gt; a écrit :</div><br><div>On se voit demain ?</div></blockquote></div></body></html>`;

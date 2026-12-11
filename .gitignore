@@ -16,3 +16,5 @@ docs/redesign/
 dist-desktop/
 # Default data folders of compose.yaml when run from the repository.
 data/
+# The sample of real mails and the reports of `pnpm eval:ai`: never in the repository.
+packages/ai/eval/local/

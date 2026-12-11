@@ -9,5 +9,7 @@
 .backups
 docs
 CLAUDE.md
+# The sample of real mails and the reports of `pnpm eval:ai`, kept on the machine that made them.
+packages/ai/eval/local
 # Rust sources and their 2+ GB of compilation output: the Mac app is not part of the images.
 apps/desktop/src-tauri

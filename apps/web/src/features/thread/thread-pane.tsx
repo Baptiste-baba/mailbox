@@ -9,6 +9,7 @@ import { fr } from '../../i18n/fr.ts';
 import { Conversation } from './conversation.tsx';
 import { ReplyBar } from './reply-bar.tsx';
 import { SingleMessage } from './single-message.tsx';
+import { useThreadSummaries } from './summaries/use-thread-summaries.ts';
 import { ThreadMessage, ThreadSkeleton } from './thread-states.tsx';
 import { ThreadToolbar } from './thread-toolbar.tsx';
 
@@ -43,19 +44,25 @@ function OpenThread({ thread }: { thread: Thread }) {
   const mailbox = useQuery(mailboxesQuery).data?.mailboxes.find(
     (candidate) => candidate.id === thread.mailboxId,
   );
+  const summaries = useThreadSummaries(thread);
   const onlyMessage = thread.messages.length === 1 ? thread.messages[0] : undefined;
   const latestMessage = thread.messages.at(-1);
   return (
     <PaneCard>
-      <ThreadToolbar />
+      <ThreadToolbar onSummarize={summaries?.ask} />
       {/* Room kept for the scrollbar: a mail fitted to the width would otherwise change size as
         the pane starts or stops scrolling, which could start or stop it again, without end. */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-none [scrollbar-gutter:stable]">
         <article className="flex flex-col gap-6 px-9 py-7 compact:gap-5 compact:px-4 compact:py-5">
           {onlyMessage === undefined ? (
-            <Conversation thread={thread} mailbox={mailbox} />
+            <Conversation thread={thread} mailbox={mailbox} summaries={summaries?.shown} />
           ) : (
-            <SingleMessage subject={thread.subject} message={onlyMessage} mailbox={mailbox} />
+            <SingleMessage
+              thread={thread}
+              message={onlyMessage}
+              mailbox={mailbox}
+              summaries={summaries?.shown}
+            />
           )}
         </article>
       </div>

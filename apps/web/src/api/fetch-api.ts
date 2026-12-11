@@ -21,18 +21,29 @@ export function apiUrl(path: string): string {
   return `/api${path}`;
 }
 
-async function requestApi(path: string, { method, body, signal }: ApiRequest): Promise<Response> {
-  const timeout = AbortSignal.timeout(method === 'GET' ? READ_TIMEOUT_MS : ACTION_TIMEOUT_MS);
-  const headers = new Headers({ accept: 'application/json' });
-  if (body !== undefined) {
-    headers.set('content-type', 'application/json');
-  }
-  const response = await fetch(apiUrl(path), {
-    method,
-    headers,
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
-  }).catch((cause: unknown) => {
+/**
+ * The error the api answered with. A proxy in front of the api may answer with a page of its own,
+ * not with the error format: that one reads as an error of the server.
+ */
+async function apiErrorOf(response: Response): Promise<ApiError> {
+  const error = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
+  return error.success
+    ? new ApiError(error.data.code, response.status, error.data.details)
+    : new ApiError('INTERNAL_ERROR', response.status);
+}
+
+/**
+ * Sends a request to `path` of the api, and gives the answer unless it is an error.
+ * @param signal What the caller gives the request up with, apart from any timeout in `init`.
+ * @throws ApiError when the api answers with an error, ServerUnreachableError when it does not
+ * answer.
+ */
+export async function apiResponse(
+  path: string,
+  init: RequestInit,
+  signal: AbortSignal | undefined,
+): Promise<Response> {
+  const response = await fetch(apiUrl(path), init).catch((cause: unknown) => {
     // Cancelled by the caller: not a failure of the server.
     if (signal?.aborted === true) {
       throw cause;
@@ -40,13 +51,24 @@ async function requestApi(path: string, { method, body, signal }: ApiRequest): P
     throw new ServerUnreachableError(cause);
   });
   if (!response.ok) {
-    // A proxy in front of the api may answer with a page of its own, not with the error format.
-    const error = errorResponseSchema.safeParse(await response.json().catch(() => undefined));
-    throw error.success
-      ? new ApiError(error.data.code, response.status, error.data.details)
-      : new ApiError('INTERNAL_ERROR', response.status);
+    throw await apiErrorOf(response);
   }
   return response;
+}
+
+function requestApi(path: string, { method, body, signal }: ApiRequest): Promise<Response> {
+  const timeout = AbortSignal.timeout(method === 'GET' ? READ_TIMEOUT_MS : ACTION_TIMEOUT_MS);
+  const headers = new Headers({ accept: 'application/json' });
+  if (body !== undefined) {
+    headers.set('content-type', 'application/json');
+  }
+  const init: RequestInit = {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
+  };
+  return apiResponse(path, init, signal);
 }
 
 /**

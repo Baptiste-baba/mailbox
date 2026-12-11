@@ -8,9 +8,11 @@ import {
   ResizableColumn,
   ResizableColumns,
   RowLink,
+  Skeleton,
   StateMessage,
+  TintedBox,
 } from '@mailbox/ui';
-import { FileTextIcon, ReplyIcon } from 'lucide-react';
+import { FileTextIcon, ReplyIcon, TextAlignStartIcon } from 'lucide-react';
 import { CatalogSection, noop, SampleName } from './catalog-section.tsx';
 
 export function SurfacesSection() {
@@ -67,6 +69,26 @@ export function SurfacesSection() {
           </ResizableColumns>
         </div>
         <SampleName name="<ResizableColumns> · glisser le filet, flèches une fois sélectionné, double-clic pour revenir" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3 rounded-md bg-surface p-4">
+          <TintedBox
+            title="En bref"
+            icon={<TextAlignStartIcon />}
+            aside="Renvoyer le contrat signé avant vendredi."
+          >
+            Le contrat est prêt : paiement à 30 jours, deux jours de télétravail.
+          </TintedBox>
+          <TintedBox title="Détail" icon={<TextAlignStartIcon />} size="sm">
+            Une seule ligne de texte.
+          </TintedBox>
+          <TintedBox title="En attente" icon={<TextAlignStartIcon />} size="sm">
+            <span className="flex h-lh items-center">
+              <Skeleton tone="tint" className="h-3 w-3/4" />
+            </span>
+          </TintedBox>
+        </div>
+        <SampleName name='<TintedBox> · size="md" garde la place de trois lignes, size="sm" d’une ; aside à part, sous le texte ; <Skeleton tone="tint"> en attente du texte' />
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-4 rounded-md bg-chrome py-6">

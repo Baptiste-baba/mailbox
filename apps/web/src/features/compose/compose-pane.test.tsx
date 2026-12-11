@@ -26,6 +26,7 @@ function openThread(id: string): Thread {
         attachments: [],
       },
     ],
+    hasSummary: false,
   };
 }
 

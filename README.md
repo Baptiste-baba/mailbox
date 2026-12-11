@@ -105,6 +105,17 @@ As such a client serves one Google account, an installation connects the mailbox
 account for now. With a Google Workspace account, the administrator of the domain may have to allow
 the app first.
 
+### AI summaries (optional)
+
+Opening a mail can show a summary of it. MailBox works without: leave `ANTHROPIC_API_KEY` empty and
+no summary is written, everything else stays as it is.
+1. In the [Claude Console](https://platform.claude.com), create an API key.
+2. Set it as `ANTHROPIC_API_KEY` in `.env`, then apply with `docker compose up -d`.
+
+Summaries are billed to the organization of the key, from its credit: add credit and, if you want
+a ceiling, set a spending limit in the Console, where the spending is also shown. Only the text of
+the mails you open is sent to Anthropic's API, never the mailbox as a whole.
+
 ### Lost access
 
 Without the password, or without both the authenticator app and the recovery codes, reset the
@@ -147,6 +158,7 @@ sets them from `.env`; the table below matters to run a service on its own.
 | `WEB_DIRECTORY`        | api         | no       |             | Built web app (`apps/web/dist`) to serve; unset, API only      |
 | `GOOGLE_CLIENT_ID`     | api, worker | no       |             | OAuth client of this installation at Google, to connect Gmail  |
 | `GOOGLE_CLIENT_SECRET` | api, worker | no       |             | Secret of that client; set both, or neither                    |
+| `ANTHROPIC_API_KEY`    | api         | no       |             | Claude Console API key, to write summaries; unset, no summary  |
 | `BACKUP_DIRECTORY`     | worker      | yes      |             | Folder receiving the nightly database backups                  |
 | `WORKER_HEALTH_PORT`   | worker      | no       | `3001`      | Port of the worker health check, bound to loopback only        |
 | `TRUSTED_PROXIES`      | api         | no       |             | Proxies whose `X-Forwarded-For` names the device (see below)   |
@@ -260,7 +272,7 @@ live in `.env.development` and `.env.test`; they only hold local values.
 To connect Gmail in development, follow "Connecting Gmail" with
 `http://localhost:5173/mailbox-connection` as the redirect address, and write `GOOGLE_CLIENT_ID` and
 `GOOGLE_CLIENT_SECRET` to `.env.development.local` at the root of the repository: Git ignores that
-file, and the api and the worker read it on top of `.env.development`.
+file, and the api and the worker read it on top of `.env.development`. `ANTHROPIC_API_KEY` goes in the same file.
 
 `http://localhost:5173/design.html` shows every design token and interface component in both
 themes. It exists in development only.
@@ -293,8 +305,18 @@ api; an installed app takes the new version the next time it opens. To stop serv
 | `pnpm db:generate`   | Write a migration from the Drizzle schema (`packages/db/src/schema`)                  |
 | `pnpm db:migrate`    | Apply the migrations to the local database                                            |
 | `pnpm db:start`      | Start the local database only                                                         |
+| `pnpm eval:ai`       | Run the summary prompts on the evaluation cases with Claude (billed, see below)       |
 | `pnpm desktop:dev`   | Start the Mac app on the development web app, with live reload                        |
 | `pnpm desktop:build` | Build the Mac app                                                                     |
+
+`pnpm eval:ai` runs each prompt of `packages/ai` on invented cases with each candidate model
+(`--model <id>`, repeatable, to choose some), with the `ANTHROPIC_API_KEY` of
+`.env.development.local`, and writes its report to `packages/ai/eval/local/`, which Git ignores.
+`pnpm --filter @mailbox/ai eval:sample` draws thirty varied threads of the development database into
+that folder, and `pnpm eval:ai --local` runs the prompts on them instead: real mail, sent to
+Anthropic's API and kept in that folder only, to delete once done. Both scripts read the built
+packages: run `pnpm build` first. The calls are billed: the three models on the invented cases and
+on a sample cost about 1 $ in all, most of it for Opus.
 
 ## License
 

@@ -4,15 +4,22 @@ import { fr } from '../../i18n/fr.ts';
 import { MailboxName } from './mailbox-name.tsx';
 import { MessageItem } from './message-item.tsx';
 import { participantsLine } from './participants.ts';
+import { SummaryBox } from './summaries/summary-box.tsx';
+import type { ThreadSummaries } from './summaries/use-thread-summaries.ts';
 import { ThreadHeader } from './thread-header.tsx';
 
 interface ConversationProps {
   thread: Thread;
   mailbox: MailboxSummary | undefined;
+  /** The summaries of the thread, while they show. */
+  summaries: ThreadSummaries | undefined;
 }
 
-/** A thread of several messages: who takes part under the subject, then the messages, oldest first. */
-export function Conversation({ thread, mailbox }: ConversationProps) {
+/**
+ * A thread of several messages: who takes part under the subject, the summary of the conversation,
+ * then the messages, oldest first.
+ */
+export function Conversation({ thread, mailbox, summaries }: ConversationProps) {
   return (
     <>
       <ThreadHeader subject={thread.subject}>
@@ -21,16 +28,31 @@ export function Conversation({ thread, mailbox }: ConversationProps) {
           {mailbox !== undefined && <MailboxName mailbox={mailbox} />}
         </div>
       </ThreadHeader>
-      <MessageList thread={thread} ownAddress={mailbox?.address} />
+      {summaries !== undefined && (
+        <SummaryBox
+          title={fr.summaries.conversationTitle}
+          size="md"
+          summary={summaries.conversation}
+          onRetry={summaries.retry}
+          onShown={summaries.onShown}
+        />
+      )}
+      <MessageList thread={thread} ownAddress={mailbox?.address} summaries={summaries} />
     </>
   );
+}
+
+interface MessageListProps {
+  thread: Thread;
+  ownAddress: string | undefined;
+  summaries: ThreadSummaries | undefined;
 }
 
 /**
  * The messages, each set apart by a line: only the latest is open at first, and a message that
  * comes while the thread is read opens as the new latest.
  */
-function MessageList({ thread, ownAddress }: { thread: Thread; ownAddress: string | undefined }) {
+function MessageList({ thread, ownAddress, summaries }: MessageListProps) {
   const latestId = thread.messages.at(-1)?.id;
   const [openIds, setOpenIds] = useState(() => new Set([latestId]));
   // Set while rendering, as React advises for state that follows a prop: no folded frame shows.
@@ -58,6 +80,7 @@ function MessageList({ thread, ownAddress }: { thread: Thread; ownAddress: strin
             open={openIds.has(message.id)}
             onToggle={() => toggle(message.id)}
             now={now}
+            summaries={summaries}
           />
         </li>
       ))}
