@@ -15,7 +15,9 @@ export class SummariesController {
   /**
    * Async on purpose: every refusal is thrown before the stream opens, so it answers as the
    * usual JSON error and not inside an event stream the app would have to interpret.
-   * @param signal Cut when this reader leaves: Claude stops writing for it.
+   * @param signal Cut when this reader leaves: nothing more is told to it, and nothing is made for
+   * it if the generation of its summaries has not started; started, it goes to its end, every call
+   * of it, and is kept.
    * @throws AppError AI_NOT_CONFIGURED, THREAD_NOT_FOUND
    */
   @Sse(threadSummariesPath(':threadId'))
@@ -24,7 +26,7 @@ export class SummariesController {
     @Query({ schema: summariesQuerySchema }) query: SummariesQuery,
     @SseSignal() signal: AbortSignal,
   ): Promise<Observable<MessageEvent>> {
-    const events = await this.summaries.events(threadId, query.timeZone, signal);
+    const events = await this.summaries.events(threadId, query, signal);
     return events.pipe(map((event) => ({ data: summaryEventSchema.parse(event) })));
   }
 }

@@ -9,6 +9,7 @@ import {
 import { type Database, mailbox, message, readableBodyColumns, thread } from '@mailbox/db';
 import { isSameAddress } from '@mailbox/shared';
 import { asc, eq, inArray } from 'drizzle-orm';
+import { messageHasSummary } from './has-summary.ts';
 
 /** What the summaries of a thread need to know of it before reading its messages. */
 export type ThreadSummaryState = {
@@ -17,6 +18,8 @@ export type ThreadSummaryState = {
   subject: string;
   /** Its messages, in the order of the thread. */
   messageIds: string[];
+  /** Whether a summary is kept for one of its messages, whatever made it: the thread is followed. */
+  hasSummary: boolean;
 };
 
 /** One query, no body read: undefined when the thread does not exist. */
@@ -25,7 +28,13 @@ export async function findThreadSummaryState(
   threadId: string,
 ): Promise<ThreadSummaryState | undefined> {
   const rows = await database
-    .select({ subject: thread.subject, mailboxAddress: mailbox.address, messageId: message.id })
+    .select({
+      subject: thread.subject,
+      mailboxAddress: mailbox.address,
+      messageId: message.id,
+      // Message by message: a check of the whole thread on each row would read it once per message.
+      summarized: messageHasSummary(database, message.id),
+    })
     .from(thread)
     .innerJoin(mailbox, eq(mailbox.id, thread.mailboxId))
     .innerJoin(message, eq(message.threadId, thread.id))
@@ -36,7 +45,12 @@ export async function findThreadSummaryState(
     return undefined;
   }
   const { subject, mailboxAddress } = first;
-  return { mailboxAddress, subject, messageIds: rows.map((row) => row.messageId) };
+  return {
+    mailboxAddress,
+    subject,
+    messageIds: rows.map((row) => row.messageId),
+    hasSummary: rows.some((row) => row.summarized),
+  };
 }
 
 /** The id of the message each ref names, among the messages of a thread given in its order. */

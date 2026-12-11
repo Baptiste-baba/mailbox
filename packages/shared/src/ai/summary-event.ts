@@ -19,7 +19,14 @@ function isKnownTimeZone(value: string): boolean {
 /** An IANA name such as "Europe/Paris", the way the summaries write the dates of a thread. */
 export const timeZoneSchema = z.string().refine(isKnownTimeZone, 'Unknown time zone');
 
-export const summariesQuerySchema = z.object({ timeZone: timeZoneSchema });
+export const summariesQuerySchema = z.object({
+  timeZone: timeZoneSchema,
+  /**
+   * True for a click on « Résumer »: what is missing is made at once. Without it, only a thread
+   * summarized before has what is missing made, once shown for a moment: browsing costs nothing.
+   */
+  ask: z.stringbool().default(false),
+});
 
 /**
  * How often the api tells a heartbeat while a stream of summaries is open, Claude silent or not: a
@@ -53,6 +60,10 @@ export const summaryEventSchema = z.discriminatedUnion('type', [
   z.object({
     /** Tells the reader the stream is alive: nothing to do. */
     type: z.literal('heartbeat'),
+  }),
+  z.object({
+    /** The thread was never summarized and its summaries were not asked for: the stream ends. */
+    type: z.literal('notRequested'),
   }),
   z.object({
     type: z.literal('failed'),

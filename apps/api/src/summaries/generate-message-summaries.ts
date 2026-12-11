@@ -30,7 +30,7 @@ function batchResults(batch: FittedMessage[], outcome: MessagesOutcome): [string
 }
 
 // Summarizes a batch, keeps and tells its summaries: how many were kept, or undefined when the call
-// failed or the reader left.
+// failed or the api stopped.
 async function summarizeBatch(
   generation: SummaryGeneration,
   idOfRef: (ref: string) => string,

@@ -50,8 +50,9 @@ résumés.
   a son encadré, une conversation de messages d'une ligne aussi, et chaque message a son résumé.
   Aucun seuil : l'encadré réserve sa place dès l'ouverture, rien ne bouge quand il arrive.
 - Le résumé de la conversation **s'écrit sous les yeux** du PO. S'il quitte le fil avant la fin,
-  l'appel est coupé et rien n'est gardé, comme le demande CLAUDE.md. Grâce à la demi-seconde, c'est
-  rare, et un appel coupé coûte une fraction de centime.
+  l'appel va tout de même au bout et le résumé est gardé _(révisé le 2026-12-11, décision du PO :
+  un appel coupé était payé pour rien)_. Rien ne démarre avant la demi-seconde, donc parcourir la
+  liste ne coûte toujours rien.
 - Un résumé fait est **conservé** : rouvrir le fil ne coûte rien et l'affiche tout de suite. Quand
   une réponse arrive, seuls le nouveau message et le résumé de la conversation sont refaits, à
   l'ouverture suivante (ou tout de suite si le fil est affiché à ce moment-là).
@@ -168,8 +169,8 @@ résumés.
 - Le résumé de la conversation est rattaché au **dernier message** du fil au moment où il est fait :
   quand une réponse arrive, il n'est plus à jour et sera refait. Changer de modèle ou de version de
   consigne refait aussi les résumés, à l'ouverture suivante.
-- Un résumé interrompu (le PO a quitté le fil) n'est pas gardé, ni un échec passager (réseau,
-  surcharge, crédit épuisé) : la prochaine ouverture réessaie.
+- Un échec passager (réseau, surcharge, crédit épuisé) n'est pas gardé : la prochaine ouverture
+  réessaie. Un résumé commencé va au bout même si le PO a quitté le fil, et il est gardé.
 - _(mon choix)_ Un **échec définitif** est gardé, avec la même clé : refus du modèle (probable sur un
   mail de phishing ou piégé) ou sortie encore invalide après le nouvel essai. Le mail affiche
   « pas de résumé » au lieu de repayer à chaque ouverture ; un nouveau modèle ou une nouvelle
@@ -189,8 +190,8 @@ résumés.
 
 **Échanges entre le web et l'api**
 - **Une seule requête par ouverture de fil**, qui livre d'abord ce qui est déjà gardé, puis le texte
-  du résumé de la conversation au fil de l'eau, puis les résumés des messages. Annulée quand le PO
-  quitte le fil ; l'api coupe alors l'appel à Claude.
+  du résumé de la conversation au fil de l'eau, puis les résumés des messages. Quand le PO quitte
+  le fil, le flux s'arrête ; un appel à Claude déjà commencé va au bout et son résultat est gardé.
 - Contrat décrit par des schémas Zod dans `packages/shared`, validés des deux côtés.
 - Nouvelles erreurs typées, avec un code stable : IA non configurée, crédit épuisé, IA
   indisponible (surcharge, réseau, délai dépassé, refus du modèle, sortie invalide après un nouvel

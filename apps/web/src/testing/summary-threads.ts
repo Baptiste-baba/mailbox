@@ -21,12 +21,15 @@ export function testMessage(id: string, from: 'alex' | 'nadia', bodyText: string
   };
 }
 
+// Both threads were summarized before: followed, their summaries come as they open.
+
 /** A thread of one mail. */
 export const quoteThread: Thread = {
   id: 'thread-a',
   mailboxId: 'mailbox-personal',
   subject: 'Devis de la cuisine',
   messages: [testMessage('message-q', 'nadia', 'Bonjour Alex,\n\nVoici le devis pour la cuisine.')],
+  hasSummary: true,
 };
 
 /** A conversation of three messages: the last one opens with the thread. */
@@ -39,6 +42,7 @@ export const contractThread: Thread = {
     testMessage('message-2', 'alex', 'Merci, je relis ce soir.'),
     testMessage('message-3', 'nadia', 'Voici la version finale.'),
   ],
+  hasSummary: true,
 };
 
 export const aiConfigured = () => ({ configured: true });

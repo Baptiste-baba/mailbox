@@ -21,7 +21,7 @@ export interface Summaries {
 export interface SummariesState extends Summaries {
   /** The last message of the thread as the stream opened: the conversation is summed up to it. */
   lastMessageId: string | undefined;
-  /** Whether the stream still tells: a retry would cut what it is doing. */
+  /** Whether the stream still tells: a retry would only open another, for the same summaries. */
   streaming: boolean;
 }
 
@@ -113,6 +113,9 @@ function told(state: SummariesState, event: SummaryEvent): SummariesState {
     }
     // Heard by the reading of the stream, which it keeps alive: nothing changes.
     case 'heartbeat':
+      return state;
+    // The summaries of this thread were not asked for: nothing to tell.
+    case 'notRequested':
       return state;
   }
 }

@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { messageParams } from '../claude/message-params.ts';
 import { CONVERSATION_SUMMARY } from '../prompts/conversation-summary.ts';
 import { FakeClaude } from './fake-claude.ts';
@@ -37,6 +37,31 @@ describe('FakeClaude', () => {
     await expect(fake.fetch('https://api.anthropic.com/v1/models', request)).rejects.toThrow(
       'no answer for',
     );
+  });
+});
+
+describe('FakeClaude holding its answers', () => {
+  it('answers only once released', async () => {
+    const fake = new FakeClaude();
+    const restore = fake.install();
+    try {
+      const release = fake.hold();
+      fake.replyJson({ answer: 42 });
+      const claude = new Anthropic({ apiKey: 'test-key' });
+      let answered = false;
+      const answering = claude.beta.messages.create(PARAMS).then(() => {
+        answered = true;
+      });
+      await vi.waitFor(() => expect(fake.requests).toHaveLength(1));
+      expect(answered).toBe(false);
+
+      release();
+
+      await answering;
+      expect(answered).toBe(true);
+    } finally {
+      restore();
+    }
   });
 });
 

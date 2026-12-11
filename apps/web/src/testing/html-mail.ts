@@ -24,6 +24,7 @@ export function threadOfOneMail(hasHtml = true): Thread {
         attachments: [],
       },
     ],
+    hasSummary: false,
   };
 }
 

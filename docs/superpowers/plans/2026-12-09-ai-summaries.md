@@ -32,7 +32,8 @@
 1. **Le résumé se fait sur demande**, plus à l'ouverture : aucun résumé sans un clic sur « Résumer » (bouton de la barre d'outils du mail, à côté de la traduction, raccourci S). Raison : beaucoup de mails ne l'intéressent pas, et deux appels coupés (fil quitté après la demi-seconde) ont été payés pour rien.
 2. **Un fil déjà résumé est suivi** : son résumé s'affiche de lui-même à chaque ouverture, et se met à jour tout seul quand une réponse arrive.
 3. **Sur téléphone**, le résumé d'un message replié (ou le début de son texte) passe sous le nom, sur deux lignes au plus (fait en A8b).
-4. **Résumé détaillé des newsletters** (« l'essentiel » : chaque sujet avec ce qu'il faut en retenir en deux ou trois phrases, sans autre bouton que « Résumer ») : petit chantier à part, **après la fusion** de celui-ci.
+4. **Un appel à Claude commencé va au bout et son résultat est gardé**, même si le PO a quitté le fil, pour un clic comme pour la mise à jour d'un fil suivi : rien n'est payé pour rien. Rien ne démarre avant la demi-seconde de la mise à jour automatique (J/K reste gratuit). Écart à CLAUDE.md (« annulées si l'utilisateur quitte l'écran ») : texte à proposer au PO en A8. Fait en A9.
+5. **Résumé détaillé des newsletters** (« l'essentiel » : chaque sujet avec ce qu'il faut en retenir en deux ou trois phrases, sans autre bouton que « Résumer ») : petit chantier à part, **après la fusion** de celui-ci.
 
 ## Contraintes globales
 

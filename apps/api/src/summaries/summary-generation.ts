@@ -2,22 +2,23 @@ import type { ClaudeDeps } from '@mailbox/ai';
 import type { Database } from '@mailbox/db';
 import { AppError, type SummaryEvent, summaryEventSchema } from '@mailbox/shared';
 
-/** What making the summaries of a thread, while the reader waits, takes. */
+/** What making the summaries of a thread takes: it goes to its end, its reader there or not. */
 export type SummaryGeneration = {
   claude: ClaudeDeps;
   database: Database;
   subject: string;
   timeZone: string;
-  /** Cut when the reader leaves: what Claude was writing then is lost, and nothing is kept. */
+  /** Cut when the api stops: what Claude was writing then is lost, and nothing is kept. */
   signal: AbortSignal;
-  /** Tells the reader an event. */
+  /** Tells the reader an event; nothing once the reader left. */
   emit: (event: SummaryEvent) => void;
 };
 
 /**
  * Tells the reader that a part of the summaries failed for want of Claude, which a later opening
- * tries again. Nothing is told to a reader who left, whatever was thrown: the SDK and the waits
- * throw different errors when cut. Any other error is a bug, and goes through.
+ * tries again; the call logged the failure already. Nothing is told once the api stops, whatever
+ * was thrown: the SDK and the waits throw different errors when cut. Any other error is a bug,
+ * and goes through.
  */
 export function reportFailure(
   generation: SummaryGeneration,

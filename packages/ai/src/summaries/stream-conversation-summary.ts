@@ -58,7 +58,8 @@ async function* streamOnce(
   const call = callSignal(caller, deps.callDeadlineMs);
   const stream = deps.claude.beta.messages.stream(params, { signal: call.signal });
   let answer: BetaMessage | undefined;
-  // Stays so when the reader stops reading before the end: leaving the stream cuts the call.
+  // Stays so when the caller cuts the call, or stops reading the drafts before the end, which cuts
+  // it too.
   let end: CallEnd = { outcome: 'aborted' };
   try {
     const text = yield* draftsOf(stream);

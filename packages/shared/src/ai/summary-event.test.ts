@@ -22,6 +22,7 @@ describe('summaryEventSchema', () => {
     { type: 'failed', part: 'messages', code: 'AI_UNAVAILABLE' },
     { type: 'failed', part: 'conversation', code: 'AI_KEY_REJECTED' },
     { type: 'heartbeat' },
+    { type: 'notRequested' },
   ])('accepts %j', (event) => {
     expect(summaryEventSchema.safeParse(event).success).toBe(true);
   });
@@ -39,5 +40,25 @@ describe('summariesQuerySchema', () => {
 
   it('refuses a time zone that does not exist', () => {
     expect(summariesQuerySchema.safeParse({ timeZone: 'Mars/Olympus' }).success).toBe(false);
+  });
+
+  it('reads a request without ask as not asked for', () => {
+    expect(summariesQuerySchema.parse({ timeZone: 'UTC' })).toEqual({
+      timeZone: 'UTC',
+      ask: false,
+    });
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('reads ask=%s from the address', (ask, asked) => {
+    expect(summariesQuerySchema.parse({ timeZone: 'UTC', ask }).ask).toBe(asked);
+  });
+
+  it('refuses an ask that is no boolean', () => {
+    expect(summariesQuerySchema.safeParse({ timeZone: 'UTC', ask: 'peut-être' }).success).toBe(
+      false,
+    );
   });
 });

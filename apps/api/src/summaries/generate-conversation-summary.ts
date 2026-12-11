@@ -19,7 +19,7 @@ export function conversationEnd({
 }
 
 // Tells each draft as Claude writes it, and gives the outcome; nothing when the call fails or the
-// reader leaves.
+// api stops.
 async function writeConversation(
   generation: SummaryGeneration,
   messages: PreparedMessage[],

@@ -24,6 +24,8 @@ export type ReceivedRequest = {
   body: unknown;
   headers: Headers;
   signal: AbortSignal | undefined;
+  /** When it was received, on the clock of `performance.now()`. */
+  receivedAt: number;
 };
 
 function urlOf(input: string | URL | Request): URL {
@@ -85,6 +87,7 @@ export class FakeClaude {
   /** The requests received, oldest first. */
   readonly requests: ReceivedRequest[] = [];
   private readonly answers: ScriptedAnswer[] = [];
+  private held: Promise<void> | undefined;
 
   /**
    * Claude writes these pieces of text in turn, then ends its answer, stops at its token limit,
@@ -122,6 +125,19 @@ export class FakeClaude {
     this.answers.push({ kind: 'no-connection' });
   }
 
+  /**
+   * Claude takes its time: from now on, a request is answered only once the returned function is
+   * called, unless it is cut first.
+   */
+  hold(): () => void {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.held = promise;
+    return () => {
+      this.held = undefined;
+      resolve();
+    };
+  }
+
   /** To give as the `fetch` of a client. */
   readonly fetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const url = urlOf(input);
@@ -130,7 +146,9 @@ export class FakeClaude {
     }
     const { text, body } = requestOf(init);
     const signal = init?.signal ?? undefined;
-    this.requests.push({ body, headers: new Headers(init?.headers), signal });
+    const receivedAt = performance.now();
+    this.requests.push({ body, headers: new Headers(init?.headers), signal, receivedAt });
+    if (this.held !== undefined) await Promise.race([this.held, untilCut(signal)]);
     const answer = this.answers.shift();
     if (answer === undefined) throw new Error('The fake Claude has no answer left');
     if (answer.kind === 'no-connection') throw new TypeError('fetch failed');

@@ -50,7 +50,7 @@ async function openThreadOfFourSenders(): Promise<void> {
   const threadId = await insertThreadOfFourSenders();
   scriptConversation(suite.claude);
   scriptMessages(suite.claude, ['m1', 'm2', 'm3', 'm4']);
-  await readSummaries(suite.api, suite.cookie, threadId);
+  await readSummaries(suite.api, suite.cookie, threadId, { ask: true });
 }
 
 describe('what the summaries of a thread send to Claude', () => {
@@ -90,7 +90,7 @@ describe('what the summaries of a mail sent as HTML only send to Claude', () => 
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1', 'm2']);
 
-    await readSummaries(suite.api, suite.cookie, threadId);
+    await readSummaries(suite.api, suite.cookie, threadId, { ask: true });
 
     expect(suite.claude.requests).toHaveLength(2);
     for (const request of suite.claude.requests) {
@@ -117,7 +117,7 @@ describe('the summaries of the messages of a long thread', () => {
       scriptMessages(suite.claude, refs.slice(start, start + perBatch));
     }
 
-    const events = await readSummaries(suite.api, suite.cookie, threadId);
+    const events = await readSummaries(suite.api, suite.cookie, threadId, { ask: true });
 
     expect(suite.claude.messages.requests.length).toBeGreaterThan(1);
     expect(suite.claude.messages.requests).toHaveLength(Math.ceil(messageCount / perBatch));

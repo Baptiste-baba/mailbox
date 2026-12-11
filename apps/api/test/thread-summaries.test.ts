@@ -7,10 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { GENERATION_DELAY_MS } from '../src/summaries/summaries.service.ts';
 import { startApi } from './start-api.ts';
 import {
+  KEPT_CONVERSATION,
   keptSummaries,
   messageSummariesOf,
   promptTextOf,
   readSummaries,
+  SCRIPTED_SUMMARY,
   scriptConversation,
   scriptMessages,
   summariesUrl,
@@ -18,8 +20,6 @@ import {
 import { useSummariesSuite } from './summaries-suite.ts';
 import { insertTestMessage, insertTestThread, storedMessageIds } from './test-mail.ts';
 
-const SUMMARY = 'Camille envoie le devis signé.';
-const EXPECTED = 'Valide-le avant vendredi 11 décembre.';
 const LAST_MESSAGE_AT = new Date('2026-12-01T10:00:00.000Z');
 const PROMPTS = { conversation: CONVERSATION_SUMMARY, message: MESSAGE_SUMMARIES };
 
@@ -32,8 +32,14 @@ function insertThread(messageCount: number): Promise<string> {
   });
 }
 
+/** Opens a thread: its summaries come by themselves once it is followed. */
 function open(threadId: string) {
   return readSummaries(suite.api, suite.cookie, threadId);
+}
+
+/** A click on « Résumer ». */
+function summarize(threadId: string) {
+  return readSummaries(suite.api, suite.cookie, threadId, { ask: true });
 }
 
 async function refusal(url: string) {
@@ -71,36 +77,52 @@ describe('GET /api/threads/:threadId/summaries, refusals', () => {
     ['missing', null],
     ['unknown', 'Mars/Olympus'],
   ])('answers VALIDATION_FAILED for a time zone that is %s', async (_case, timeZone) => {
-    const url = summariesUrl(suite.api, await insertThread(1), timeZone);
+    const url = summariesUrl(suite.api, await insertThread(1), { timeZone });
 
     expect(await refusal(url)).toEqual({ status: 400, code: 'VALIDATION_FAILED' });
   });
 });
 
+describe('the summaries of a thread never summarized', () => {
+  it('are not requested when the thread is only opened, and Claude is not asked', async () => {
+    const threadId = await insertThread(3);
+
+    expect(await open(threadId)).toEqual([{ type: 'notRequested' }]);
+    expect(suite.claude.requests).toEqual([]);
+    expect(
+      await keptSummaries(suite.database, await storedMessageIds(suite.database, threadId)),
+    ).toEqual([]);
+  });
+});
+
 describe('the summary of a mail alone', () => {
-  it('is written as Claude streams it on the first opening, then kept', async () => {
+  it('is written as Claude streams it when asked for, then kept', async () => {
     const threadId = await insertThread(1);
     scriptConversation(suite.claude);
 
-    const events = await open(threadId);
+    const events = await summarize(threadId);
 
     expect(events).toEqual([
       { type: 'conversation', summary: 'Camille', expectedOfYou: null, complete: false },
-      { type: 'conversation', summary: SUMMARY, expectedOfYou: 'Valide-le', complete: false },
-      { type: 'conversation', summary: SUMMARY, expectedOfYou: EXPECTED, complete: false },
-      { type: 'conversation', summary: SUMMARY, expectedOfYou: EXPECTED, complete: true },
+      { ...KEPT_CONVERSATION, expectedOfYou: 'Valide-le', complete: false },
+      { ...KEPT_CONVERSATION, complete: false },
+      KEPT_CONVERSATION,
     ]);
     expect(suite.claude.requests).toHaveLength(1);
     const [messageId = ''] = await storedMessageIds(suite.database, threadId);
     expect(await keptSummaries(suite.database, [messageId])).toEqual([
-      expect.objectContaining({ kind: 'conversation', outcome: 'summarized', summary: SUMMARY }),
+      expect.objectContaining({
+        kind: 'conversation',
+        outcome: 'summarized',
+        summary: SCRIPTED_SUMMARY,
+      }),
     ]);
   });
 
   it('is told at once from what was kept on the next opening, without asking Claude', async () => {
     const threadId = await insertThread(1);
     scriptConversation(suite.claude);
-    await open(threadId);
+    await summarize(threadId);
 
     const startedAt = performance.now();
     const events = await open(threadId);
@@ -108,9 +130,7 @@ describe('the summary of a mail alone', () => {
     // With nothing to make, the stream ends without the delay a thread just shown waits: a local
     // request on a few rows takes a small part of it, even on a loaded machine.
     expect(performance.now() - startedAt).toBeLessThan(GENERATION_DELAY_MS);
-    expect(events).toEqual([
-      { type: 'conversation', summary: SUMMARY, expectedOfYou: EXPECTED, complete: true },
-    ]);
+    expect(events).toEqual([KEPT_CONVERSATION]);
     expect(suite.claude.requests).toHaveLength(1);
   });
 
@@ -118,7 +138,7 @@ describe('the summary of a mail alone', () => {
     const threadId = await insertThread(1);
     suite.claude.conversation.refuse();
 
-    expect(await open(threadId)).toEqual([{ type: 'conversationMissing' }]);
+    expect(await summarize(threadId)).toEqual([{ type: 'conversationMissing' }]);
     expect(await open(threadId)).toEqual([{ type: 'conversationMissing' }]);
     expect(suite.claude.requests).toHaveLength(1);
   });
@@ -131,7 +151,7 @@ describe('the summaries of a conversation', () => {
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1', 'm2', 'm3']);
 
-    const events = await open(threadId);
+    const events = await summarize(threadId);
 
     expect(events).toContainEqual(
       expect.objectContaining({ type: 'conversation', complete: true }),
@@ -143,14 +163,33 @@ describe('the summaries of a conversation', () => {
     expect(suite.claude.messages.requests).toHaveLength(1);
     expect(await keptSummaries(suite.database, messageIds)).toHaveLength(4);
   });
+
+  it('are told from what was kept when asked for again, without asking Claude', async () => {
+    const threadId = await insertThread(3);
+    const messageIds = await storedMessageIds(suite.database, threadId);
+    scriptConversation(suite.claude);
+    scriptMessages(suite.claude, ['m1', 'm2', 'm3']);
+    await summarize(threadId);
+
+    const startedAt = performance.now();
+    const events = await summarize(threadId);
+
+    expect(performance.now() - startedAt).toBeLessThan(GENERATION_DELAY_MS);
+    expect(events).toHaveLength(2);
+    expect(events[0]).toEqual(KEPT_CONVERSATION);
+    expect(messageSummariesOf(events)).toEqual(
+      new Map(messageIds.map((id, index) => [id, `Résumé de m${index + 1}.`])),
+    );
+    expect(suite.claude.requests).toHaveLength(2);
+  });
 });
 
-describe('the summaries of a conversation a reply came to', () => {
-  it('are made again for the conversation and the new message only', async () => {
+describe('the summaries of a followed conversation a reply came to', () => {
+  it('are made again for the conversation and the new message only, without asking', async () => {
     const threadId = await insertThread(3);
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1', 'm2', 'm3']);
-    await open(threadId);
+    await summarize(threadId);
     const replyId = await insertTestMessage(suite.database, threadId, {
       sentAt: new Date(LAST_MESSAGE_AT.getTime() + 60_000),
     });
@@ -178,12 +217,12 @@ describe('the summaries of a conversation a reply came to', () => {
 });
 
 describe('the summaries kept of a conversation', () => {
-  it('are made again by a new version of a prompt, which replaces those of the old one', async () => {
+  it('are made again by a new version of a prompt without asking, and replace the old ones', async () => {
     const threadId = await insertThread(2);
     const messageIds = await storedMessageIds(suite.database, threadId);
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1', 'm2']);
-    await open(threadId);
+    await summarize(threadId);
     // As if the prompts had changed since: what was kept was made by their previous version.
     await suite.database
       .update(aiSummary)
@@ -207,7 +246,7 @@ describe('the summaries kept of a conversation', () => {
     const [firstId = '', lastId = ''] = await storedMessageIds(suite.database, threadId);
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1', 'm2']);
-    await open(threadId);
+    await summarize(threadId);
 
     await suite.database.delete(message).where(eq(message.id, lastId));
 

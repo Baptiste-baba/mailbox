@@ -22,7 +22,7 @@ const SUMMARIES_IDLE_TIMEOUT_MS = 3 * SUMMARIES_HEARTBEAT_MS;
 export interface ThreadSummaries extends Summaries {
   /**
    * Asks for the summaries again, after they failed. Absent while the stream still tells: a
-   * retry would cut a part still under way, whose words are already paid for.
+   * retry would only open another stream, waiting for the same summaries.
    */
   retry: (() => void) | undefined;
 }

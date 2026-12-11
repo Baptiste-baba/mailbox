@@ -1,18 +1,16 @@
-import { setTimeout as wait } from 'node:timers/promises';
 import { CONVERSATION_SUMMARY } from '@mailbox/ai';
 import { aiSummary, message } from '@mailbox/db';
 import { SUMMARIES_HEARTBEAT_MS, summaryEventSchema } from '@mailbox/shared';
 import { eq } from 'drizzle-orm';
-import { describe, expect, it, vi } from 'vitest';
-import { GENERATION_DELAY_MS } from '../src/summaries/summaries.service.ts';
+import { describe, expect, it } from 'vitest';
 import { readEventsOf } from './event-stream.ts';
 import {
-  keptSummaries,
+  keptSummariesOfThread,
   messageSummariesOf,
+  openSummaries,
   readSummaries,
   scriptConversation,
   scriptMessages,
-  summariesUrl,
 } from './summaries-requests.ts';
 import { useSummariesSuite } from './summaries-suite.ts';
 import { insertTestMessage, insertTestThread, storedMessageIds } from './test-mail.ts';
@@ -24,15 +22,6 @@ function insertThread(messageCount: number): Promise<string> {
     lastMessageAt: new Date(),
     messageCount,
   });
-}
-
-/** Opens the summaries of a thread as the app does: the stream is open, nothing read yet. */
-function openStream(threadId: string, leaving?: AbortSignal): Promise<Response> {
-  const init: RequestInit = { headers: { cookie: suite.cookie } };
-  if (leaving !== undefined) {
-    init.signal = leaving;
-  }
-  return fetch(summariesUrl(suite.api, threadId), init);
 }
 
 /** Reads a stream until the api tells a heartbeat. */
@@ -50,51 +39,37 @@ async function untilHeartbeat(response: Response): Promise<void> {
   throw new Error('The stream ended without a heartbeat');
 }
 
-async function keptOf(threadId: string) {
-  return keptSummaries(suite.database, await storedMessageIds(suite.database, threadId));
+function keptOf(threadId: string) {
+  return keptSummariesOfThread(suite.database, threadId);
 }
 
-describe('the summaries of a thread the reader leaves', () => {
-  it('cost nothing when the thread was shown for less than the delay', async () => {
-    const threadId = await insertThread(3);
-    const leaving = new AbortController();
-    await openStream(threadId, leaving.signal);
-
-    await wait(100);
-    leaving.abort();
-    await wait(GENERATION_DELAY_MS + 300);
-
-    expect(suite.claude.requests).toEqual([]);
-    expect(await keptOf(threadId)).toEqual([]);
+/**
+ * As if the thread was summarized before the prompts last changed: it is followed, and all its
+ * summaries are to make again once it has been shown for the delay.
+ */
+async function followThread(threadId: string): Promise<void> {
+  const [lastId = ''] = (await storedMessageIds(suite.database, threadId)).slice(-1);
+  await suite.database.insert(aiSummary).values({
+    kind: 'conversation',
+    messageId: lastId,
+    model: CONVERSATION_SUMMARY.model,
+    promptVersion: CONVERSATION_SUMMARY.version - 1,
+    outcome: 'refused',
   });
-
-  it('are cut, and nothing kept, when the reader leaves while Claude writes', async () => {
-    const threadId = await insertThread(1);
-    suite.claude.conversation.reply(['<resume>Camille '], 'stall');
-    const leaving = new AbortController();
-    await openStream(threadId, leaving.signal);
-    await vi.waitFor(() => expect(suite.claude.requests).toHaveLength(1), { timeout: 2_000 });
-
-    leaving.abort();
-
-    const [request] = suite.claude.requests;
-    await vi.waitFor(() => expect(request?.signal?.aborted).toBe(true));
-    expect(await keptOf(threadId)).toEqual([]);
-  });
-});
+}
 
 describe('the summaries of a thread Claude keeps silent', () => {
   it(
     'carry a heartbeat meanwhile, for the reader to know the connection lives',
     async () => {
       const threadId = await insertThread(1);
-      suite.claude.conversation.reply(['<resume>Camille '], 'stall');
-      const leaving = new AbortController();
-      const response = await openStream(threadId, leaving.signal);
+      const answer = suite.claude.conversation.hold();
+      scriptConversation(suite.claude);
+      const response = await openSummaries(suite.api, suite.cookie, threadId, { ask: true });
 
       await untilHeartbeat(response);
 
-      leaving.abort();
+      answer();
     },
     SUMMARIES_HEARTBEAT_MS + 5000,
   );
@@ -106,7 +81,7 @@ describe('the summaries of a thread when Claude fails', () => {
     suite.claude.conversation.fail(402, 'billing_error');
     suite.claude.messages.fail(402, 'billing_error');
 
-    const events = await readSummaries(suite.api, suite.cookie, threadId);
+    const events = await readSummaries(suite.api, suite.cookie, threadId, { ask: true });
 
     expect(events).toHaveLength(2);
     expect(events).toEqual(
@@ -122,7 +97,7 @@ describe('the summaries of a thread when Claude fails', () => {
     const threadId = await insertThread(1);
     suite.claude.conversation.reply(['<resume>Camille '], 'overload');
 
-    expect(await readSummaries(suite.api, suite.cookie, threadId)).toEqual([
+    expect(await readSummaries(suite.api, suite.cookie, threadId, { ask: true })).toEqual([
       { type: 'conversation', summary: 'Camille', expectedOfYou: null, complete: false },
       { type: 'failed', part: 'conversation', code: 'AI_UNAVAILABLE' },
     ]);
@@ -136,7 +111,8 @@ describe('the summaries of a thread whose message is removed meanwhile', () => {
     const [firstId = '', lastId = ''] = await storedMessageIds(suite.database, threadId);
     scriptConversation(suite.claude);
     scriptMessages(suite.claude, ['m1']);
-    const response = await openStream(threadId);
+    await followThread(threadId);
+    const response = await openSummaries(suite.api, suite.cookie, threadId, { ask: false });
 
     // As a synchronisation would during the delay: the api read the thread with its last message.
     await suite.database.delete(message).where(eq(message.id, lastId));
@@ -157,7 +133,8 @@ describe('the summaries of a thread a reply came to meanwhile', () => {
     const threadId = await insertThread(1);
     const [firstId = ''] = await storedMessageIds(suite.database, threadId);
     scriptConversation(suite.claude);
-    const response = await openStream(threadId);
+    await followThread(threadId);
+    const response = await openSummaries(suite.api, suite.cookie, threadId, { ask: false });
 
     // During the delay of this opening, a synchronisation stores a reply, and another device
     // summarizes the conversation up to it: this opening read the thread before, and keeps last.

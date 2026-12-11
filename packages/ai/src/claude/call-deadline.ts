@@ -17,7 +17,7 @@ export function callSignal(caller: AbortSignal, deadlineMs: number): CallSignal 
 const PAST_DEADLINE = { error: 'deadline', status: null, type: null, errorCode: null };
 
 /**
- * What a call that threw `error` logs, and throws in turn. A caller that left is no failure: its
+ * What a call that threw `error` logs, and throws in turn. A call its caller cut is no failure: its
  * abort goes through. A call cut by its deadline is Claude not answering in time.
  */
 export function callFailure(error: unknown, call: CallSignal): { end: CallEnd; error: unknown } {
